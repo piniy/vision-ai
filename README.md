@@ -1,6 +1,6 @@
 # Vision AI
 
-**Tahap konsep · AISEEF · Dokumentasi saja**
+**Tahap konsep · AISEEF**
 
 Bagaimana seseorang yang sulit menggunakan tangan dan suara bisa mencari materi belajar, memilih sumber, lalu membaca atau menonton dengan tatapan?
 
