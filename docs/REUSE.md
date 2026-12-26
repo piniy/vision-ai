@@ -20,6 +20,20 @@
 
 Kalibrasi sementara untuk mengoperasikan aplikasi tidak memberi izin menyimpan sampel atau menggunakannya untuk pelatihan.
 
+## Desain UI per layar
+
+Sebelum menggambar layar, tentukan tugas pengguna dan perilaku yang wajib dipertahankan. Periksa komponen proyek dan HTML semantik, lalu cari komponen atau tata letak yang bisa dipakai. Pilih **pakai langsung**, **adaptasi** atau **buat bagian yang kurang**. Catat sumber, lisensi, alasan dan cara memeriksa hasil di spec fitur atau catatan desain yang sudah ada.
+
+| Kebutuhan | Kandidat yang diperiksa | Pertanyaan penentu |
+|---|---|---|
+| Layar tiga pilihan B3 | Button dan Progress dari [shadcn/ui](https://ui.shadcn.com/docs), ikon Lucide | Bisakah tiga label tetap di tempat saat progres berubah? Indikator siap mengikuti filter gestur. Hanya konfirmasi netral yang menjalankan pilihan. |
+| Chat dan sumber | Message dan Sources dari [AI Elements](https://elements.ai-sdk.dev/) | Bisakah pengguna membaca per bagian tanpa gulir otomatis atau pilihan yang berpindah saat jawaban tiba? |
+| Panel alat dan hasil video | Dialog, Carousel dan [shadcn Blocks](https://ui.shadcn.com/blocks) | Bisakah pengguna membuka, membatalkan dan kembali ke kartu yang sama tanpa klik, geser atau perpindahan otomatis? |
+
+Gunakan [shadcn Create](https://ui.shadcn.com/create) untuk mengeksplorasi tema bila diperlukan. Figma dapat membantu membandingkan rancangan dari kit yang tersedia. [v0](https://v0.app/docs) menjadi opsi untuk variasi tata letak dengan contoh sintetis. Saat development, pertimbangkan Storybook jika perlu membandingkan banyak kondisi komponen. Alat ini opsional. Ikuti batas fase dan izin data sebelum memakai layanan eksternal.
+
+Jika fokus berpindah saat pengguna membaca, sinyal hilang memicu aksi, atau pengguna perlu tangan untuk keluar, adaptasi perilaku tersebut sebelum menerima komponen. Bedakan tinjauan sketsa, simulasi dan pengamatan kamera.
+
 ## Contoh saat mengerjakan fitur
 
 Nama di bawah adalah kandidat untuk diperiksa saat dibutuhkan. Belum ada keputusan pemasangan.

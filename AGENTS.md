@@ -29,6 +29,8 @@ Terapkan standar pengembangan dan workflow Vision AI. Konvensi teknologi berlaku
 
 ## Selalu
 
+- Ikuti [aturan deklarasi dan styling](docs/CODING_STANDARDS.md#deklarasi-dan-styling). Jaga konsistensi struktur kode dan gunakan class semantik untuk warna UI.
+
 - Ikuti lingkup permintaan terbaru. Selama tahap perancangan, batasi pekerjaan pada brainstorming dan Markdown. Tunggu instruksi pengembangan sebelum membuat aplikasi, memasang dependensi atau menjalankan eksperimen.
 - Saat development, prioritaskan software sesuai [tujuan produk](docs/PRODUCT.md) dan kriteria story aktif. Lakukan pemeriksaan teknis yang membantu keputusan fitur. Penulisan paper, kajian untuk naskah dan evaluasi ilmiah formal masuk tahap tersendiri kemudian. Jangan menjadikannya syarat memulai atau menyelesaikan fitur.
 - Untuk deteksi mata, estimasi gaze dan AI lain, utamakan model terlatih yang cocok. Jika pelatihan diperlukan, cari dataset berizin yang sudah tersedia. Buat data atau model sendiri hanya untuk kekurangan yang terbukti sesuai [aturan reuse](docs/REUSE.md#model-dan-dataset).

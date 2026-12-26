@@ -1,6 +1,6 @@
 # Standar pengembangan Vision AI
 
-**Diadopsi untuk Vision AI pada 25 Desember 2026.** Bagian 1–3 memuat prinsip umum. Bagian 4 memperlihatkan penerapan pada produk. Bagian 5 berlaku bila TypeScript dan React dipilih. Keputusan ini mencakup standar kerja lokal. Stack dan konfigurasi alat masih terbuka.
+**Diadopsi untuk Vision AI pada 25 Desember 2026.** Bagian 1–3 memuat prinsip umum. Bagian 4 memperlihatkan penerapan pada produk. Bagian 5 berlaku bila TypeScript dan React dipilih. Keputusan ini mencakup standar kerja lokal. Lihat [stack MVP](../ARCHITECTURE.md#stack-mvp) untuk pilihan alat. Konfigurasi aktual menunggu implementasi.
 
 ## 1. Lingkup dan kepemilikan
 
@@ -53,3 +53,18 @@ Rujuk [kontrak modul](../ARCHITECTURE.md), [interaksi](INTERACTION.md) dan [bant
 | Bahasa | Nama kode dalam bahasa Inggris, teks antarmuka mengikuti bahasa pengguna | `undoEdit` ditampilkan sebagai “Urungkan” |
 
 Perintah instalasi, format, lint, tes dan build baru dicatat setelah berhasil dijalankan. [Workflow](WORKFLOW.md) menentukan bukti yang dibutuhkan untuk setiap jenis perubahan.
+
+### Deklarasi dan styling
+
+**TypeScript dan React**
+
+- Gunakan `const` secara default, `let` hanya jika variabel perlu diberi nilai ulang. Hindari `var`. Utamakan deklarasi `function` untuk komponen dan fungsi utama modul, serta fungsi panah untuk callback singkat.
+- Kelompokkan impor eksternal lalu lokal. Pertahankan urutan impor yang memiliki efek samping. Susun tipe, konstanta, fungsi bantu dan komponen sesuai dependensi. Hapus impor dan deklarasi yang tidak terpakai.
+- Dalam komponen, kelompokkan hook, nilai turunan, penangan kejadian dan JSX sesuai alur data. Panggil hook biasa sebelum pengembalian bersyarat. Pisahkan logika domain dari tampilan bila logika itu bisa diuji sendiri.
+
+**Tema dan class**
+
+- Simpan nilai warna literal (hex, RGB, HSL atau OKLCH) hanya di definisi tema. Petakan variabel CSS ke class semantik. Gunakan misalnya `bg-primary text-primary-foreground` alih-alih `bg-[#2563eb] text-white` atau `bg-blue-600`. Aturan ini juga berlaku untuk border, ikon, fokus dan status interaksi.
+- Gunakan skala tema untuk jarak, tipografi, radius, bayangan dan gerak. Gunakan nilai khusus hanya bila skala yang tersedia tidak memenuhi kebutuhan. Hindari `!important` tanpa alasan teknis yang jelas.
+- Satukan pola berulang dalam komponen yang sudah tersedia. Pilih varian atau pemetaan status ke class untuk menghindari kondisi bertingkat di `className`. Gunakan utilitas penggabung class yang sudah ada bila membantu.
+- Batasi style inline pada nilai yang dihitung saat aplikasi berjalan, misalnya persentase progres tatapan melalui variabel CSS. Atur tampilan lainnya lewat class. Sertai perubahan warna status dengan label, bentuk atau ikon yang jelas.

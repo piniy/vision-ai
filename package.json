@@ -1,0 +1,21 @@
+{
+  "name": "vision-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test apps/web/src/interaction/select-gesture.test.ts",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace apps/web",
+    "dev": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web",
+    "start": "npm run start --workspace apps/web",
+    "lint": "npm run lint --workspace apps/web",
+    "format": "prettier --write apps/web package.json tsconfig.json",
+    "format:check": "prettier --check apps/web package.json tsconfig.json"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3"
+  },
+  "workspaces": [
+    "apps/web"
+  ]
+}

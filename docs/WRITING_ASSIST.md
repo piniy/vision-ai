@@ -1,6 +1,6 @@
 # Bantuan menulis dengan tatapan
 
-**E2 · Usulan desain.** Pengguna dapat mengetik dengan tiga arah, memperbaiki salah ketik dan menyelesaikan kalimat tanpa kehilangan kendali atas ucapannya. Berlaku untuk draf chat dan kueri pencarian. Semua contoh di bawah adalah ilustrasi, belum ada model yang dijalankan.
+**E2 · Rancangan interaksi.** Pengguna dapat mengetik dengan tiga arah, memperbaiki salah ketik dan menyelesaikan kalimat tanpa kehilangan kendali atas ucapannya. Berlaku untuk draf chat dan kueri pencarian. Semua contoh di bawah adalah ilustrasi, belum ada model yang dijalankan.
 
 ## Apa yang dibantu?
 
@@ -15,30 +15,37 @@ Usulan awal membatasi koreksi pada kata terakhir dan pelengkapan pada akhir draf
 
 **Koreksi otomatis atau saran?** Mulai dengan deteksi salah ketik otomatis dan penggantian atas pilihan pengguna. Contohnya, “bisa” dan “biasa” sama-sama dapat disengaja. Nama, singkatan, campuran bahasa dan kata negasi layak masuk kasus uji. Penggantian otomatis setelah spasi merupakan alternatif yang perlu diuji terpisah jika pengguna menginginkannya. Jangan mengaktifkannya secara bawaan.
 
-## Keputusan desain sementara
+## Keputusan · Mekanisme A
 
-**Penggagas memilih Desain A sebagai tampilan utama.** Pengguna bisa memeriksa satu saran sebelum memutuskan apakah perlu membuka panel. Desain B tetap menjadi pembanding untuk menilai gangguan visual. Keduanya belum diuji dengan pengguna.
+Tampilkan paling banyak satu saran pasif dekat draf. Saat draf kosong, jangan tampilkan templat. Mulai dari pelengkapan kata. Koreksi ejaan, kata berikutnya dan lanjutan kalimat memakai panel yang sama saat tersedia. Satu-satunya jalur menerima saran adalah Hold Up → kembali netral → kiri (Pakai). Pengguna dapat mengabaikan saran tanpa gestur tambahan.
+**Topik sebelumnya.** Saat bantuan aktif dan kolom pencarian alat baru masih kosong, tampilkan satu pratinjau berlabel Topik sebelumnya bila tersedia dan muat utuh. Pakai mengisi draf sekali dan dapat diurungkan. Mengetik langsung membuang saran tanpa kehilangan huruf pertama. Jangan munculkan kembali setelah hapus atau urungkan. Tinjau dan Kirim tetap terpisah.
 
-| Rancangan | Saat mengetik | Hal yang perlu diamati |
-|---|---|---|
-| A · Satu pratinjau tetap | Satu baris berlabel Saran dekat draf di zona netral. Tidak perlu menolak untuk lanjut mengetik | Apakah pengguna bisa melihat manfaat sebelum membuka panel? Apakah pergantian teks mengganggu konsentrasi? |
-| B · Saran saat diminta | Draf terlihat sendiri. Kandidat baru ditampilkan ketika pengguna membuka panel | Apakah layar lebih tenang? Berapa kali pengguna membuka panel tanpa menemukan saran yang berguna? |
 
-**Batas Desain B.** Misalnya pengguna mengetik “bela” untuk menulis “belajar”. Indikator “Saran tersedia” bisa memberi tahu bahwa ada kandidat, tetapi “belakang” juga cocok dengan awalan itu. Pengguna baru bisa menilai kecocokan setelah membuka panel. Jika memilih B untuk mengurangi gangguan, pengguna bisa terus mengetik tanpa memeriksa saran. Membuka lalu membatalkan panel menghabiskan dua gestur tambahan.
+Pertimbangkan kecocokan prediksi dan penghematan gestur terhadap waktu membaca, risiko salah pilih dan biaya koreksi. Kosongkan pratinjau bila manfaatnya meragukan. Ambang belum ditetapkan dan perlu diuji.
 
-**Aturan Desain A.** Jika pratinjau menampilkan “belakang”, pengguna cukup mengetik huruf J. Saran lama gugur dan huruf J tetap masuk. Jika pratinjau menampilkan “belajar”, pengguna dapat membuka panel dan memilih Pakai. Jangan mengubah tata letak huruf mengikuti prediksi.
+**Contoh untuk draf “bela”.** Jika pratinjau menampilkan “belakang”, pengguna cukup mengetik huruf J. Saran lama gugur dan huruf J tetap masuk. Jika pratinjau menampilkan “belajar”, pengguna dapat membuka panel dan memilih Pakai. Jangan mengubah tata letak huruf mengikuti prediksi.
+
+## Keyboard floating dan saran hybrid
+
+Tiga pilihan mengambang mengelilingi draf di tengah. “Panel” Opsi tulis berarti ketiga label berganti di tempat tanpa membuka wadah baru.
+
+**Adaptive Focus.** Saat keyboard muncul, percakapan di belakangnya berangsur kabur dan meredup hingga tidak terlihat. Percakapan tetap tersembunyi selama mengetik dan meninjau saran. Saat keyboard ditutup, balikkan transisi secara halus hingga percakapan terlihat jelas kembali tanpa berpindah halaman. Pertahankan sesi dan draf saat pengguna kembali ke chat. Utamakan pesan singkat. Gunakan draf satu sampai tiga paragraf sebagai contoh untuk memeriksa tata letak, tanpa memotong teks atau membatasi jumlah paragraf. Penyuntingan dokumen panjang di luar prioritas MVP.
+
+- Pelengkapan kata, kata berikut dan lanjutan kalimat muncul setelah kursor dengan bobot lebih ringan dan garis bawah. Koreksi muncul di bawah draf berlabel “Koreksi” dengan pengganti digarisbawahi.
+- Di akar keyboard, selama saran bisa dibuka, tampilkan petunjuk pasif di bawah pratinjau. Usulan **Tahan ↑ untuk membuka saran**. Teks ringan tetap terbaca, tanpa kotak, batas waktu atau sasaran keempat.
+- Saat ambang panjang tercapai, usulan petunjuk berubah menjadi “Kembali ke tengah untuk membuka saran”. Sembunyikan petunjuk ketika saran gugur, fungsi atas berubah, Opsi tulis terbuka atau kendali dijeda. Jaga posisi ketiga pilihan.
 
 ## Contoh layar A
 
 ~~~text
 MENGETIK                         ↑ J–R
 
-  ← A–I                     fase bul│                     S–␠ →
-                    Saran kata · fase bulan
-                     Atas lama untuk opsi
+  ← A–I                     fase bul│an                   S–␠ →
+                  Tahan ↑ untuk membuka saran
+
 ~~~
 
-Baris saran bersifat pasif. Draf dan pratinjau berada di zona baca tengah. Gunakan label “Draf” dan “Saran” serta garis bawah pada bagian yang berubah. Sisakan ruang tetap agar sasaran tidak bergeser. Bila lanjutan terlalu panjang, tawarkan potongan yang lebih pendek dan utuh. Jangan menyembunyikan akhir teks yang akan disisipkan.
+Dalam sketsa, “an” setelah kursor masih berupa prediksi pasif. Draf dan pratinjau berada di zona baca tengah. Saat meninjau, gunakan label “Draf” dan “Hasil” serta garis bawah pada bagian yang berubah. Sisakan ruang tetap agar sasaran tidak bergeser. Bila lanjutan terlalu panjang, tawarkan potongan yang lebih pendek dan utuh. Jangan menyembunyikan akhir teks yang akan disisipkan.
 
 ~~~text
 OPSI TULIS                       ↑ Batal
@@ -48,15 +55,15 @@ OPSI TULIS                       ↑ Batal
                      Atas lama untuk menu
 ~~~
 
-**Aturan panel yang diusulkan untuk A dan B**
+**Aturan panel Mekanisme A**
 
 1. Saat di akar huruf dengan bantuan aktif, atas biasa tetap memilih J–R. Atas panjang lalu kembali netral membuka Opsi tulis. Gestur pembuka tidak memilih apa pun di panel. Di dalam kelompok huruf atau ketika bantuan dimatikan, aturan [menu global](INTERACTION.md) tetap berlaku.
 2. Bekukan draf, kandidat dan posisi tombol ketika panel terbuka. Tunggu gestur baru. Kiri **Pakai** menerapkan tepat satu perubahan. Atas biasa **Batal** menutup panel tanpa mengedit. Kanan **Urungkan** memulihkan keadaan sebelum perubahan terakhir. Ketiganya kembali ke akar keyboard.
 3. Urungkan bekerja per perubahan. Satu saran yang menambahkan lima kata dapat dibatalkan sekaligus. Bila sesudahnya pengguna mengetik huruf lain, urungkan huruf itu dahulu. Tampilkan apa yang akan diurungkan. Jika tidak ada riwayat atau kandidat, tandai opsi terkait tidak tersedia dan pertahankan posisinya. Batal tetap aktif.
-4. Atas panjang di panel membuka menu global. Dari sana Istirahat tetap tersedia dan Kembali menuju komposer di akar. Lanjutkan dari istirahat ke keyboard dengan panel tertutup. Jika sinyal hilang, buang progres pilihan dan kandidat, pertahankan draf, ikuti pemulihan standar. Tidak ada penerimaan saat pelacakan kembali.
-5. Usulan pengaturan melalui komposer → Sunting → Lainnya → Bantuan tulis dengan pilihan Pratinjau, Saat diminta, Mati. Pertahankan akses pemulihan dan kembali seperti dijabarkan di [interaksi](INTERACTION.md). Perubahan mode tidak mengubah draf.
+4. Atas panjang di panel membuka menu global. Kembali menuju komposer di akar. Jika sinyal hilang, buang progres pilihan dan kandidat, pertahankan draf, ikuti pemulihan standar. Tidak ada penerimaan saat pelacakan kembali.
+5. Usulan pengaturan melalui komposer → Sunting → Lainnya → Bantuan tulis dengan pilihan Aktif, Kembali, Mati. Pertahankan akses pemulihan dan kembali seperti dijabarkan di [interaksi](INTERACTION.md). Mengubah pengaturan bantuan tidak mengubah draf.
 
-Panel ini menambah satu gestur panjang menuju menu global dari akar. Jika memperlambat istirahat atau pengguna sulit menahan arah, uji akses lewat komposer dengan pemindaian bergiliran sebelum menetapkan pintasan. Jangan mewajibkan arah bawah atau kedipan.
+Panel ini menambah satu gestur panjang menuju menu global dari akar. Jika pengguna sulit menahan arah, uji akses lewat komposer dengan pemindaian bergiliran sebelum menetapkan pintasan. Jangan mewajibkan arah bawah atau kedipan.
 
 ## Contoh biaya interaksi
 

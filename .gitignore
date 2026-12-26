@@ -1,0 +1,8 @@
+node_modules/
+.gesture-trace.jsonl
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+out/

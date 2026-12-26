@@ -58,7 +58,7 @@ Gunakan kembali bukti jika perilaku, dependensi dan kondisi yang diuji masih set
 ## Definition of Done
 
 1. Cocokkan perubahan dengan tujuan dan hal yang dikecualikan. Periksa risiko kehilangan data, tindakan tanpa izin dan pengguna terjebak terlebih dahulu.
-2. Telusuri perubahan kontrak ke semua pemanggil. Gunakan [standar pengembangan](CODING_STANDARDS.md) untuk menilai konsistensi. Kaitkan temuan dengan lokasi, kondisi pemicu, dampak dan cara menguji ulang.
+2. Telusuri perubahan kontrak ke semua pemanggil. Periksa penamaan, format dan urutan deklarasi sesuai [standar pengembangan](CODING_STANDARDS.md). Untuk perubahan UI, periksa [class semantik, token tema dan penggunaan style inline](CODING_STANDARDS.md#deklarasi-dan-styling). Kaitkan temuan dengan lokasi, kondisi pemicu, dampak dan cara menguji ulang.
 3. Cocokkan tiap kriteria dengan bukti aktual. Perbarui dokumen pemilik bersama perubahan. Laporkan sisa risiko dan pengujian yang belum dilakukan. Jangan menandai pemeriksaan yang dilewati sebagai lulus.
 4. Nyatakan Done setelah kriteria dan pemeriksaan wajib sesuai lingkup lulus, perubahan terintegrasi, temuan penghambat terselesaikan dan status diperbarui. Jika bukti wajib belum tersedia, catat penghambat di In Review.
 

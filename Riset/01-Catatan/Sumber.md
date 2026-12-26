@@ -2,9 +2,23 @@
 
 Penelusuran terarah berbahasa Indonesia dan Inggris tentang deteksi arah, keyboard tiga tombol, akses konten dan sensor. Sumber mencakup dokumentasi produk, makalah serta repositori. Belum berupa tinjauan sistematis atau verifikasi performa lokal.
 
+## Model lokal dan alat
+
+[Qwen3 4B di Ollama](https://ollama.com/library/qwen3:4b) mencantumkan dukungan alat dan varian Q4_K_M berukuran 2,5 GB. [Tool calling](https://docs.ollama.com/capabilities/tool-calling) dan [keluaran terstruktur](https://docs.ollama.com/capabilities/structured-outputs) mendukung rancangan usulan pencarian dan klarifikasi. [Panjang konteks](https://docs.ollama.com/context-length) memengaruhi memori saat berjalan. Ukuran unduhan tidak membuktikan kecukupan memori atau kualitas jawaban Vision AI.
+
+## Interaksi di tepi layar
+
+- [Tinjauan FAA, Snap Clutch](https://www.faa.gov/sites/faa.gov/files/data_research/research/med_humanfacs/oamtechreports/201704.pdf#page=11) membahas lirikan melewati tepi untuk mengganti mode kendali. Relevan untuk memisahkan pengamatan dan perintah. Ini sumber sekunder.
+- [Urbina, disertasi tentang kendali tatapan dan pEYEwrite](https://www.db-thueringen.de/servlets/MCRFileNodeServlet/dbt_derivate_00042960/Dissertation_Urbina_2012_pdfa.pdf#page=63) membahas kelompok huruf bertingkat yang dipilih dengan melintasi batas sektor. Vision AI memakai tiga arah dan konfirmasi netral.
+- [EyeWrite, University of Washington](https://depts.washington.edu/ewrite/eyewrite.html) memakai urutan tatapan ke sudut untuk membentuk huruf. Pembanding untuk pemakaian ruang, dengan beban mengingat pola yang perlu diperiksa.
+
+Referensi tersebut memberi contoh bagian dari [pola lintas layar](../../docs/INTERACTION.md#pola-lintas-layar). Belum ada bukti dari sumber ini bahwa kombinasi tiga cue animasi dan webcam laptop cocok untuk seluruh tugas Vision AI.
+
 ## Apa yang dapat diambil dari Look to Speak?
 
 [Google, pengantar produk](https://blog.google/company-news/outreach-and-initiatives/accessibility/look-to-speak/) menjelaskan pemilihan frasa melalui kiri, kanan dan atas. [Deskripsi aplikasi](https://play.google.com/store/apps/details?id=com.androidexperiments.looktospeak) menerangkan penggunaan kamera depan dan pembelajaran mesin waktu nyata. Sumber yang ditinjau belum memberikan arsitektur rinci, data latih, bobot resmi atau bukti bahwa Google memakai MediaPipe untuk aplikasi ini. Gunakan prinsip gestur diskret. Jangan menyebut implementasi kita sebagai reproduksi model Google.
+
+[Panduan resmi Look to Speak](https://storage.googleapis.com/experiments-uploads/LTS_GUIDE.pdf#page=3), halaman 2–5, membahas latihan tiga arah, tatapan melewati tepi perangkat, bunyi opsional dan pengaturan jarak serta durasi per arah. Google memperingatkan bahwa ambang dekat dan cepat meningkatkan risiko salah aktivasi. Panduan ponsel ini belum membuktikan kenyamanan atau akurasi pada laptop Vision AI.
 
 ## Pilihan teknis
 
