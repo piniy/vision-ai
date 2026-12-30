@@ -31,7 +31,7 @@ flowchart LR
 
 | Lokasi | Tanggung jawab | Saat koneksi terganggu |
 |---|---|---|
-| Browser pengguna | Kamera, kalibrasi, estimasi arah, filter gestur, navigasi, bantuan menulis dan draf. Muat aset model dari sumber aplikasi yang diperiksa. Jangan unggah frame, koordinat tatapan, profil kalibrasi atau draf yang belum dikirim. | Selama aplikasi masih terbuka, pertahankan draf, kontrol lokal dan konten yang sudah tersedia. Tampilkan status koneksi serta opsi kembali. |
+| Browser pengguna | Kamera, kalibrasi, estimasi arah, filter gestur, navigasi, bantuan menulis dan draf. Muat aset model dari sumber aplikasi yang diperiksa. Jangan unggah frame, koordinat tatapan, profil kalibrasi atau draf yang belum dikirim, kecuali draf saat pengguna memilih [Rapikan kalimat](PLAN.md#rapikan-kalimat). | Selama aplikasi masih terbuka, pertahankan draf, kontrol lokal dan konten yang sudah tersedia. Tampilkan status koneksi serta opsi kembali. |
 | Backend cloud | Next.js melayani web dan API. Verifikasi login, pisahkan sesi, batasi kuota dan teruskan hanya permintaan yang disetujui ke konektor terkait. | Setelah tersambung, periksa sesi dan revisi sebelum menawarkan Coba lagi. Jangan kirim ulang otomatis. |
 | Layanan model | Untuk pengembangan, Next.js dan Ollama berjalan di mesin yang sama. Untuk layanan daring, pilih host inferensi yang dapat dijangkau backend atau provider yang diizinkan. | Backend cloud tidak mengakses localhost pengguna. Jika model gagal, pertahankan keyboard dan navigasi tanpa berpindah provider otomatis. |
 
@@ -39,9 +39,29 @@ flowchart LR
 
 **Pemeriksaan sebelum rilis daring.** Dengan dua akun uji yang diizinkan, pastikan akun kedua tidak dapat membaca atau menghapus sesi dan hasil akun pertama. Periksa lalu lintas kamera dan draf, putuskan koneksi saat mengetik serta setelah Cari, lalu pastikan pemulihan tidak menggandakan aksi. Verifikasi penghapusan state saat logout dan pergantian akun. Belum diuji.
 
+## Alur yang sudah berjalan
+
+| Modul di `apps/web/src` | Tanggung jawab |
+|---|---|
+| `gaze/gaze-session.ts` | Kamera, kalibrasi dan pembacaan arah. Mengulang kalibrasi sendiri saat gagal atau posisi kepala berubah |
+| `interaction/select-gesture.ts` | Mengubah arah menjadi satu perintah. Menolak gestur yang tidak ditawarkan layar |
+| `keyboard/` | Kelompok huruf, daftar kata dan kandidat |
+| `session/session.ts` | Satu-satunya pemilik draf, layar, jawaban dan riwayat |
+| `session/options.ts` | Arti setiap gestur per layar. Tampilan dan filter membaca sumber yang sama |
+| `app/api/tidy/route.ts` | Menyusun draf menjadi usulan kalimat hanya saat pengguna memilih Rapikan. Kedua rute AI memakai model dari `server/ai-model.ts` |
+| `app/api/chat/route.ts` | Validasi Zod dan streaming blok jawaban lewat AI SDK ke server yang kompatibel dengan API OpenAI |
+| `documents/` | Katalog PDF, posisi baca, pembaca berbasis react-pdf dan pemeriksaan kutipan |
+| `app/api/documents/[id]/ask/route.ts` | Mengirim halaman terkait ke model AI, lalu mencocokkan setiap kutipan dengan teks PDF sebelum nomor halaman ditampilkan |
+| `app/api/search/route.ts` | Mengirim kueri yang disetujui ke Tavily, menyusun jawaban dengan model AI, lalu mencocokkan setiap kutipan dengan teks hasil |
+| `server/answer-stream.ts` | Satu-satunya pemanggil streaming model AI untuk chat, PDF dan web |
+| `app/api/videos/route.ts` | Mengirim kueri yang disetujui ke YouTube Data API dan membuang video yang tidak bisa disematkan |
+| `videos/` | Hasil, status pemutar dan pemutar resmi YouTube. Layar mengikuti status yang dilaporkan pemutar |
+
+Alur ini berjalan tanpa login, Redis dan rute sesi. Pilihan alat terbaru untuk pencarian web, PDF, YouTube, login, suara dan stopkontak ada di [rencana](PLAN.md). Bagian di bawah adalah rancangan sebelumnya.
+
 ## Stack MVP
 
-**Keputusan rancangan B5.** Gunakan satu aplikasi TypeScript di `apps/web`. Frontend dan backend dirilis bersama. Modul interaksi tetap dapat diuji tanpa React, kamera atau jaringan. Pilihan bertanda **kandidat** perlu pembuktian sebelum dipakai. Fondasi web dan simulasi lokal sudah diuji secara terpisah. Kamera, API dan AI belum terintegrasi.
+**Keputusan rancangan B5.** Gunakan satu aplikasi TypeScript di `apps/web`. Frontend dan backend dirilis bersama. Modul interaksi tetap dapat diuji tanpa React, kamera atau jaringan. Pilihan bertanda **kandidat** perlu pembuktian sebelum dipakai. Fondasi web dan simulasi lokal sudah diuji secara terpisah. Kamera tersedia di ruang latihan pengembang `/gaze`. API dan AI belum terintegrasi.
 
 ### Frontend dan kendali mata
 
@@ -52,8 +72,20 @@ flowchart LR
 | Gerak dan suara | Transisi CSS, prefers-reduced-motion, Web Audio API | Progres mengikuti waktu filter. Sediakan label siap dan bunyi opsional. Animasi selesai tidak memicu aksi. |
 | State | Reducer TypeScript, React useReducer dan Context per sesi | Satu pemilik navigasi. Simpan frame dan sampel berfrekuensi tinggi di luar state render. UI menerima perubahan fase, progres dan aksi. Bekukan target saat gestur aktif. |
 | Kamera | [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia), video tanpa audio, Web Worker | Target awal Chrome dan Edge desktop di localhost atau HTTPS. Hanya proses frame terbaru saat worker siap. Sinyal putus atau tab tersembunyi membatalkan kandidat. Hentikan track dan worker saat keluar. |
-| Estimasi arah | Kandidat pertama [WebEyeTrack](https://github.com/RedForestAI/WebEyeTrack/blob/main/js/README.md) dengan BlazeGaze dan TensorFlow.js. Pembanding MediaPipe Face Landmarker melalui `@mediapipe/tasks-vision` | Uji bergantian. Adaptasi keluaran ke zona terkalibrasi dan status tidak terbaca. Verifikasi lisensi bobot, kalibrasi tanpa klik, gerak kepala, tatapan tepi dan salah aktif saat membaca sesuai [catatan model](Riset/01-Catatan/Sumber.md). |
+| Estimasi arah | MediaPipe Face Landmarker melalui `@mediapipe/tasks-vision` untuk prototipe S03. Kandidat pembanding [WebEyeTrack](https://github.com/RedForestAI/WebEyeTrack/blob/main/js/README.md) dengan BlazeGaze dan TensorFlow.js | Adaptasi keluaran ke zona terkalibrasi dan status tidak terbaca. Uji kalibrasi tanpa klik, gerak kepala, tatapan tepi dan salah aktif saat membaca. Verifikasi lisensi bobot sebelum distribusi. Lihat [catatan model](Riset/01-Catatan/Sumber.md). |
 | Keyboard | Modul TypeScript lokal, kandidat tetap lalu kamus berbobot dan n-gram berizin | Ikuti [Mekanisme A](docs/WRITING_ASSIST.md). Prediksi lambat atau gagal tidak menghambat ejaan manual. |
+
+### Masukan webcam laptop
+
+[E1/F01/S03](specs/interaction/F01-selection/S03-webcam-input.md) memakai MediaPipe Face Landmarker sebagai kandidat pertama yang diintegrasikan ke ruang latihan. Browser mengambil satu frame terbaru ketika worker siap, lalu worker mengembalikan posisi iris relatif terhadap mata dan perkiraan posisi kepala. Frame tidak meninggalkan perangkat. Tahap kalibrasi membandingkan pusat, batas baca dan arah luar layar. Setelah validasi, modul gaze menerjemahkan hasil ke `left`, `up`, `right`, `neutral`, `transit` atau `unreadable`. Zona `transit` tidak mengonfirmasi aksi. Batas usia, jeda dan waktu melintasi zona masih parameter prototipe. Konfigurasi B6 tetap menjadi acuan simulasi S01.
+
+SDK dan bobot disajikan dari origin aplikasi setelah `npm run gaze:setup`. Bobot diunduh ke folder lokal yang diabaikan Git. WebEyeTrack tetap pembanding penelitian. Penambahan akun dan pemakaian kamera dalam alur produk menunggu tahap integrasi terkait.
+
+Mode SaccadeJS di `/gaze` memakai [model mata SaccadeJS](Riset/01-Catatan/Sumber.md#saccadejs) di worker yang sama, dengan WebGPU dan cadangan WASM. MediaPipe tetap menyediakan landmark, pemeriksaan mata terbuka dan batas pose. Sembilan titik di layar melatih regresi, lalu tiga lirikan ke luar layar menentukan ambang arah. Lirikan itu tidak ikut melatih regresi, jadi kalibrasi gagal bila model tidak bisa membedakannya dari tatapan ke tepi. Mode ditolak bila satu gambar butuh lebih dari 100 ms. MediaPipe tetap mode bawaan sampai SaccadeJS terbukti lebih baik di webcam fisik.
+
+Mode bawaan memakai [penyiapan singkat](docs/INTERACTION.md#penyiapan-singkat) di `gaze/center-run.ts`. Mode ini menjalankan MobileGaze MobileOne S0 dengan ONNX Runtime Web WASM di worker yang sama. MediaPipe masih menyediakan potongan wajah dan pemeriksaan mata terbuka. Sudut kamera MobileGaze dipetakan ke tiga arah dan netral dengan ambang tetap yang bergeser mengikuti pusat pribadi. Mode landmark terkalibrasi tetap tersedia sebagai pembanding. Bobot MobileGaze dipakai untuk evaluasi riset lokal. Lisensi data pelatihan dan izin distribusi model perlu diperiksa sebelum penggunaan di luar tahap ini.
+
+Mode eksperimen Geometri 3D mengambil vektor iris relatif terhadap basis kepala dari Face Landmarker di worker yang sama. Pendekatan bola mata virtual mengacu pada [JEOresearch](Riset/01-Catatan/Sumber.md#webcam3dtracker-dari-jeoresearch) dengan pusat diperkirakan dari sudut mata. Worker mengirim komponen horizontal dan vertikal melalui kontrak titik terkalibrasi yang sama. Mode ini memakai pemeriksaan mata terbuka, batas pose, kalibrasi tujuh posisi dan filter gestur S03. Kedalaman landmark relatif terhadap citra dan radius mata merupakan perkiraan. Pertahankan status eksperimen sampai [perbandingan webcam](specs/interaction/F01-selection/S03-webcam-input.md#percobaan-geometri-3d) menunjukkan manfaat pada tugas membaca dan memilih.
 
 ### Backend dan data
 
@@ -110,7 +142,7 @@ Target demo lokal adalah satu proses Next.js dan satu proses Ollama terpisah pad
 | Video | YouTube Data API v3 dan IFrame Player API sesuai keputusan 04 | Cari melalui server. Muat pemutar setelah pilihan pengguna. Uji embed ditolak, jeda, kembali ke kartu dan pemulihan tanpa tangan. |
 | PDF dan tanya jawab | Katalog JSON terkurasi, PDF berizin, [PDF.js](https://mozilla.github.io/pdf.js/) melalui `pdfjs-dist` dan worker. Indeks teks per halaman dengan kandidat MiniSearch di server aplikasi. | Ambil potongan relevan dari satu ID terpilih. Cocokkan kutipan dan halaman dengan teks sumber. Jika teks tidak tersedia, beri tahu pengguna dan pertahankan navigasi. OCR ditunda. |
 
-**Data keluar.** Login melibatkan penyedia akun. Pencarian eksternal melibatkan penyedia pencarian dan pemutar terhubung ke YouTube. Jangan aktifkan layanan sebelum izin, biaya, kebijakan data dan lisensi diperiksa. Kamera, contoh tatapan dan draf yang belum dikirim tetap lokal. Gunakan respons sintetis untuk pengujian konektor terisolasi.
+**Data keluar.** Login melibatkan penyedia akun. Pencarian eksternal melibatkan penyedia pencarian dan pemutar terhubung ke YouTube. Jangan aktifkan layanan sebelum izin, biaya, kebijakan data dan lisensi diperiksa. Kamera, contoh tatapan dan draf yang belum dikirim tetap lokal, kecuali saat pengguna memilih [Rapikan kalimat](PLAN.md#rapikan-kalimat). Gunakan respons sintetis untuk pengujian konektor terisolasi.
 
 ### Fondasi web lokal
 
@@ -138,7 +170,7 @@ Gunakan template kosong create-next-app 16.5.3 dengan Tailwind melalui Turbopack
 | Gaze | Frame lokal → arah, waktu, kualitas dan validitas | Tidak mengetahui halaman, tidak mengirim frame ke AI |
 | Interaksi | Sampel → pilihan 1–3, menu atau pembatalan | Menangani jeda, netral, kedaluwarsa dan kalibrasi. Tidak memilih URL |
 | Navigasi | Peristiwa dan layar aktif → status baru, draf, posisi hasil aktif | Satu pemilik transisi. Abaikan hasil lama setelah batal |
-| Bantuan menulis | Konteks akhir draf, bahasa dan nomor revisi → jenis saran, rentang penggantian, teks dan revisi asal | Hanya mengusulkan teks. Tanpa akses ke alat chat, kamera, video, PDF atau jaringan |
+| Bantuan menulis | Konteks akhir draf, bahasa dan nomor revisi → jenis saran, rentang penggantian, teks dan revisi asal | Hanya mengusulkan teks. Tanpa akses ke alat chat, kamera, video atau PDF. Tanpa jaringan, kecuali [Rapikan kalimat](PLAN.md#rapikan-kalimat) yang dipilih pengguna |
 | Chat AI | Teks dan konteks minimum → jawaban atau usulan operasi beserta argumen | Tidak punya akses kamera, DOM, kode bebas, rahasia atau hak mengonfirmasi |
 | Pencarian | Kueri disetujui → daftar ID, judul, asal, metadata | Server membatasi jenis, panjang, jumlah, waktu dan kuota. Tautan berasal dari konektor |
 | Konten | ID hasil sesi dan perintah valid → posisi dan status aktual | Hanya tindakan yang didukung pemutar atau pembaca. Laporkan gagal bila tidak terlaksana |
@@ -173,6 +205,23 @@ Gunakan TypeScript, Node.js 24 dan npm 11. Versi yang ditemukan di perangkat ada
 Lihat [perintah lokal](README.md#menjalankan-simulasi-lokal) dan [hasil simulasi](specs/interaction/F01-selection/S01-single-selection.md).
 
 ## Generative UI
+
+**Dibuat 29 Desember 2026.** Model mengirim daftar blok lewat `Output.array` dari AI SDK. SDK memeriksa tiap blok terhadap [skema](apps/web/src/chat/blocks.ts) sebelum rute chat meneruskannya sebagai satu baris JSON, lalu browser memeriksanya lagi.
+
+| Blok | Tampilan | Kendali mata |
+|---|---|---|
+| `text`, `steps`, `points`, `comparison` | Teks, urutan bernomor, daftar bernama, tabel dua hal | Hanya tahan: sebelumnya, menu, berikutnya |
+| `choices` | Pertanyaan dengan satu sampai tiga pilihan di tepi layar | Lirik singkat memilih, lalu layar Kirim meminta konfirmasi |
+| `video` | Kartu dari hasil pencarian yang sudah disetujui | Lirik atas memutar di pemutar aplikasi |
+| `document` | Halaman PDF katalog dengan kutipan yang ditemukan | Lirik atas membuka halaman itu |
+| `clarify` | Pertanyaan dengan dua arti dari konteks | Kiri dan kanan memilih, atas kembali, tahan atas untuk opsi lain |
+
+- Tiap blok mulai di halaman baru, jadi blok yang datang belakangan tidak menggeser bacaan. Isi yang terlalu besar untuk komponennya berubah menjadi halaman teks tanpa ada yang hilang.
+- Model hanya mengisi komponen. Arah, gestur, dan tindakan ditentukan aplikasi di [options.ts](apps/web/src/session/options.ts).
+- Untuk `video`, `document` dan `clarify`, model hanya menyebut nomor atau kata dari konteks. [Server](apps/web/src/chat/offers.ts) melengkapi isinya dan membuang yang tidak pernah ditawarkan.
+- Memilih saran tidak mengirim apa pun dan tidak mengubah draf yang belum selesai.
+
+Paragraf berikut adalah rancangan awal. [Spec S04](specs/keyboard/F02-writing-assist/S04-answer-cards.md) mencatat bagian yang sudah dibuat.
 
 Untuk [Contextual Clarification](docs/INTERACTION.md#contextual-clarification), rancangan awal memakai respons terstruktur berisi pertanyaan singkat dan kandidat yang merujuk konteks aktif. Aplikasi memeriksa bentuk respons, ID rujukan dan revisi sebelum menampilkan kartu. Validasi skema tidak membuktikan ketepatan tafsir. Uji juga pertanyaan yang seharusnya dijawab tanpa klarifikasi.
 
@@ -217,7 +266,7 @@ Status pilihan dan kandidat integrasi mengikuti [Stack MVP](#stack-mvp). Keputus
 | 02 | Inferensi browser di worker untuk menjaga respons kontrol dan privasi | Beban laptop dan kompatibilitas perlu diukur. Bandingkan model lebih ringan sebelum memikirkan server |
 | 03 | Mulai dengan Fetch ke Ollama lokal. AI SDK menjadi kandidat bila perlu beberapa provider | Ada biaya integrasi. Bandingkan dengan pencarian langsung tanpa LLM. Pertahankan jalur manual bila AI gagal |
 | 04 | [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference) dengan kontrol tatapan di luar video, [Data API](https://developers.google.com/youtube/v3/docs/search/list) untuk pencarian dan [PDF.js](https://mozilla.github.io/pdf.js/) untuk pembaca | Patuhi [aturan pemutar](https://developers.google.com/youtube/terms/required-minimum-functionality), hindari overlay. Uji play yang ditolak browser, video tak dapat di-embed, pembatasan lintas asal PDF dan dokumen pindai. Jika kontrol eksternal menghalangi akses penuh, catat batas atau uji media berizin sendiri |
-| 05 | Pisahkan bantuan menulis lokal dari model chat. Mulai dari kandidat tetap, lalu kamus dan prediksi kata sebelum pelengkapan kalimat | Uji beban inferensi bersamaan dengan gaze. Bila terlalu berat, kurangi panjang konteks atau nonaktifkan lanjutan kalimat. Jangan otomatis mengalihkan draf ke layanan eksternal |
+| 05 | Pisahkan bantuan menulis lokal dari model chat. Mulai dari kandidat tetap, lalu kamus dan prediksi kata sebelum pelengkapan kalimat | Uji beban inferensi bersamaan dengan gaze. Bila terlalu berat, kurangi panjang konteks atau nonaktifkan lanjutan kalimat. Jangan otomatis mengalihkan draf ke layanan eksternal. [Rapikan kalimat](PLAN.md#rapikan-kalimat) hanya berjalan atas pilihan pengguna |
 
 Pengembangan lokal mendahului target [platform web hybrid](#platform-web-hybrid). Hosting eksternal, provider final, versi paket dan biaya belum ditetapkan. Peta folder di atas hanya rancangan.
 

@@ -6,6 +6,24 @@
 
 [Peta FigJam](https://www.figma.com/board/XnWAHskU7zo81QpUS9IO89) memuat 50 kondisi inti dan [16 rincian](https://www.figma.com/board/XnWAHskU7zo81QpUS9IO89?node-id=5-1311). Dari 50 kondisi awal, 12 memiliki 38 sel arah yang belum ditetapkan. **Pemetaan tambahan disepakati sebagai acuan D4**, termasuk 38 sel yang kini sudah terisi. Tidak ada hasil uji webcam. Lihat [audit](https://www.figma.com/board/XnWAHskU7zo81QpUS9IO89?node-id=3-1002) dan [contoh jalur](https://www.figma.com/board/XnWAHskU7zo81QpUS9IO89?node-id=6-1581).
 
+### Rancangan layar lengkap
+
+**Usulan 29 Desember 2026.** [Berkas FigCraft](../design/vision-ai.figcraft) memuat sistem desain, 105 layar laptop dan 5 layar HP. Setiap layar ditandai "Di aplikasi" atau "Rancangan". Prototipe memakai tombol panah untuk lirikan singkat dan Shift + panah untuk tahan. Isi layar ada di [screens.mjs](../design/screens.mjs) dan berkas dibuat ulang dengan `node design/build.mjs`.
+
+**Tiga pemetaan disepakati pada 29 Desember 2026.** Belum diterapkan di aplikasi:
+
+- **Opsi tulis** berisi Angka, Kembali dan Menu, karena alur saran kata kini memakai Pilih kata.
+- **Menu global** menambah tahan kiri untuk Istirahat, karena Tools mengambil tempatnya di menu baca.
+- **Kamera berhenti** meminta bantuan pendamping, karena keadaan itu tidak bisa dipulihkan dengan mata.
+
+**Tiga pintasan tahan disepakati pada 29 Desember 2026.** Belum diterapkan di aplikasi:
+
+- **Tools** menambah tahan kiri untuk Stopkontak dan tahan kanan untuk Cari di web.
+- **Tinjau** menambah tahan atas untuk Bacakan. Sejak 31 Desember 2026 tahan atas dipakai Rapikan kalimat, jadi tempat Bacakan perlu ditentukan lagi.
+- **Lihat sumber** menambah tahan atas untuk menelusuri semua sumber satu per satu.
+
+**Usulan kendali video.** Tampilan ini mengecilkan pemutar saat dijeda, sehingga pilihan berada di luar bingkai sesuai [aturan YouTube](../PLAN.md#batas-yang-mengubah-rancangan).
+
 ### Pemetaan tambahan
 
 Tiga kolom pertama setelah kondisi adalah pilihan singkat. Tanda – berarti tidak ada aksi panjang terpisah. Jika pilihan singkat aktif dan tidak memiliki alternatif panjang, tahan lebih lama tidak mengulangi pilihan. Tanda × berarti tidak aktif. Aksi yang tidak tersedia tetap di posisinya. Konfirmasi sekali setelah netral stabil, lalu tunggu gestur baru. Jika layar, tujuan tindakan atau status respons berubah di tengah gestur, batalkan progres. Jangan mengganti kandidat di tengah gestur. Jika pelacakan terputus, pertahankan draf dan posisi, ikuti [jeda otomatis](#jeda-otomatis).
@@ -149,7 +167,21 @@ Catatan untuk pengembangan, belum diuji.
 3. Bila kontrol tanpa sentuhan belum andal, tampilkan “Dengan bantuan pendamping” pada langkah terkait. Sediakan Ulangi, Istirahat dan Mulai kalibrasi untuk pendamping. Saat pelacakan terputus, jangan anggap langkah berhasil.
 4. Setelah [kalibrasi dua tahap](#hybrid-calibration) berhasil, masuk ke chat utama. Catat bantuan per langkah.
 
+## Penyiapan singkat
+
+**Disepakati 29 Desember 2026, menggantikan kalibrasi penuh sebagai awal bawaan.** Pengguna melihat titik di tengah layar sekitar 2 detik, lalu langsung memakai aplikasi. Titik itu menjadi pusat pribadi dan semua zona arah bergeser mengikutinya.
+
+- Wajah yang berpaling atau tatapan yang gelisah tidak diterima sebagai pusat. Titik tetap tampil sampai tatapan stabil.
+- Mengubah ukuran jendela tidak mengulang penyiapan.
+- Bila tengah tidak terbaca selama 8 detik dengan mata terbuka, titik muncul lagi sendiri. Mata tertutup untuk beristirahat tidak dihitung.
+- Di Menu → Lainnya, **Pusatkan ulang** mengulang titik tengah. Tahan kanan untuk **Kalibrasi lengkap**, cadangan bila arah sulit terbaca.
+
+Semua angka adalah titik awal dan belum diukur dengan webcam fisik.
+
 ## Hybrid Calibration
+
+Berlaku untuk **Kalibrasi lengkap**. Awal bawaan memakai [penyiapan singkat](#penyiapan-singkat).
+
 
 **Opsi C disepakati.** Untuk kalibrasi penuh, lakukan dua tahap sebelum membuka chat.
 
@@ -174,6 +206,8 @@ Jika sinyal terputus, batalkan progres percobaan dan pertahankan tahap aktif. Be
 | Kiri | Atas | Kanan |
 |---|---|---|
 | Beranda | Kembali | Pengaturan |
+
+Tahan kiri memilih Istirahat. Lirikan singkat ke kiri tetap Beranda.
 
 - Beranda membuka chat utama dalam sesi yang sama. Pertahankan percakapan, draf dan posisi konten sebelumnya.
 - Kembali mengikuti konteks asal. Di keyboard, naik satu tingkat atau kembali ke komposer dari akar. Saat membaca, pulihkan posisi dan zoom. Di beranda, tutup menu.
@@ -206,6 +240,8 @@ Durasi, zona netral dan arah menu harus dapat disesuaikan. Uji risiko tertukarny
 Penggagas merasakan respons Look to Speak hampir instan. Durasi aktual pada perangkat tersebut belum diukur. Untuk Vision AI, tampilkan progres sejak arah valid terdeteksi. Bedakan waktu sampai umpan balik pertama, bunyi siap dan eksekusi setelah netral.
 
 **Konfigurasi awal prototipe disepakati.** Hitung dari awal arah valid yang stabil. Gestur singkat siap pada 150 ms. Jika arah tersebut mendukung gestur panjang, pada 600 ms sejak awal gestur pilihan panjang menggantikan pilihan singkat. Saat kembali ke zona netral, hentikan hitungan arah dan mulai [konfirmasi netral](#konfirmasi-netral). Waktu netral tidak menambah durasi arah. Periksa salah aktif saat membaca dan gestur panjang yang keliru terbaca singkat. Angka ini belum diuji.
+
+**Perubahan 29 Desember 2026 untuk webcam terkalibrasi.** Prototipe memakai 200 ms untuk gestur singkat, minimal tiga sampel arah, dan 800 ms untuk gestur panjang. Jarak yang lebih lebar mengurangi gestur singkat yang terbaca panjang karena mata terlambat kembali. Kedipan sampai 250 ms tidak membatalkan dan tidak menambah hitungan. Simulasi S01 tetap memakai 150 dan 600 ms. Bandingkan dengan nilai lama di webcam, karena penggagas sebelumnya merasakan respons lambat.
 
 ### Konfirmasi netral
 
@@ -291,6 +327,18 @@ Repositori masih berisi Markdown. Ikuti [stack MVP](../ARCHITECTURE.md#stack-mvp
 - **Menonton.** Ikuti [V4](#v4--kontrol-video). Video mengisi ruang utama selama pemutaran. Kontrol besar hanya muncul saat dipanggil dan tidak menutupi video.
 
 #### Cue dinamis
+
+**Gelombang tatapan · dibuat 29 Desember 2026.** Pengembangan dari W05 dan W06. [Konsep FigCraft](../design/gelombang-tatapan.figcraft) memuat 12 keadaan. Baris pertama adalah prototipe: tahan panah kiri lalu lepas. Aplikasi memakai [rumus bentuk yang sama](../apps/web/src/session/wave.ts).
+
+| Keadaan | Gelombang | Kartu |
+|---|---|---|
+| Arah terbaca | Tumpul, pucat, tumbuh mengikuti lama tatapan | Bingkai gelap |
+| Pilihan singkat siap | Meruncing dan pekat, ujungnya melewati kartu | Terisi gelap |
+| Terus ditahan | Ujung maju pelan | Tetap |
+| Pilihan tahan siap | Jangkauan penuh | Nama tindakan berganti di tempat |
+| Diterima atau batal | Surut ke tepi selama 260 ms | Memantul sekali hanya bila diterima |
+
+Tumpul berarti teruskan, runcing berarti kembali ke tengah. Saat gerak dikurangi, bentuknya diam dan kartu tidak memantul. Bagian di bawah adalah usulan awal yang memakai riak setengah lingkaran. Kenyamanan dan keterlihatan dengan webcam belum diuji.
 
 **Keputusan desain.** Tampilkan kontrol sebagai petunjuk visual (cue) langsung pada layar aktivitas, tanpa panel kontrol terpisah. Ikon dan label muncul sesuai tindakan yang tersedia. Jaga posisi konten, hindari menutup teks atau subtitel dan jangan mengubah fokus hanya karena pengguna membaca.
 

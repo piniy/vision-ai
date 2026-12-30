@@ -1,5 +1,7 @@
 # Bantuan menulis dengan tatapan
 
+> **Prototipe menyimpang dari Mekanisme A sejak 29 Desember 2026.** Kode memakai satu lirikan per huruf dan [tiga kandidat kata](../specs/keyboard/F02-writing-assist/S02-core-flow.md). Rancangan di bawah dipertahankan sampai pemilik produk memilih salah satunya.
+
 **E2 · Rancangan interaksi.** Pengguna dapat mengetik dengan tiga arah, memperbaiki salah ketik dan menyelesaikan kalimat tanpa kehilangan kendali atas ucapannya. Berlaku untuk draf chat dan kueri pencarian. Semua contoh di bawah adalah ilustrasi, belum ada model yang dijalankan.
 
 ## Apa yang dibantu?

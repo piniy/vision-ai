@@ -1,1 +1,97 @@
 @import 'tailwindcss';
+
+/* Light by default: a bright screen also lights the face that the webcam has to read. */
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+
+  --color-page: #f9f9f7;
+  --color-surface: #ffffff;
+  --color-ink: #14202e;
+  --color-muted: #4a5a6e;
+  --color-line: #d3dce8;
+  --color-frame: #8192ab;
+  --color-action: #174587;
+  --color-action-foreground: #ffffff;
+  --color-wave: #a9dcff;
+  --color-wave-soft: #d2ecff;
+  --color-left: #0b6e8a;
+  --color-up: #8a5300;
+  --color-right: #7a2e7e;
+
+  --animate-appear: appear 180ms ease-out;
+  /* Two names for one motion, so choosing the same card twice plays it twice. */
+  --animate-press-odd: press-odd 260ms ease-out;
+  --animate-press-even: press-even 260ms ease-out;
+  --animate-look: look 4.8s ease-in-out infinite;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes press-odd {
+    30% {
+      scale: 0.93;
+    }
+    70% {
+      scale: 1.03;
+    }
+  }
+  @keyframes press-even {
+    30% {
+      scale: 0.93;
+    }
+    70% {
+      scale: 1.03;
+    }
+  }
+  /* Center, left, center, up, center, right: the same three gestures the app listens for. */
+  @keyframes look {
+    0%,
+    12%,
+    34%,
+    46%,
+    66%,
+    78%,
+    100% {
+      translate: 0 0;
+    }
+    18%,
+    28% {
+      translate: -9px 0;
+    }
+    52%,
+    60% {
+      translate: 0 -6px;
+    }
+    84%,
+    94% {
+      translate: 9px 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html[data-theme='dark'] {
+    color-scheme: dark;
+    --color-page: #10151f;
+    --color-surface: #1a2231;
+    --color-ink: #eaf0fa;
+    --color-muted: #a9b6cb;
+    --color-line: #33405a;
+    --color-frame: #66779b;
+    --color-action: #9cc4ff;
+    --color-action-foreground: #0d1425;
+    --color-wave: #2b5478;
+    --color-wave-soft: #223b57;
+    --color-left: #7fd3ee;
+    --color-up: #ffc26b;
+    --color-right: #e6a8ea;
+  }
+  body {
+    @apply bg-page font-sans text-ink;
+  }
+}

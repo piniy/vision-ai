@@ -1,0 +1,9 @@
+id_50k.txt
+
+Indonesian word frequencies from FrequencyWords by Hermit Dave, built from OpenSubtitles 2018.
+Source: https://github.com/hermitdave/FrequencyWords (content/2018/id/id_50k.txt)
+Commit: bd9e23103f0a7f89b4c604ecf8638e6f62ee0211
+Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+
+The file is served unmodified. The keyboard filters and reorders it in memory.
+"npm run gaze:setup" downloads it. It is not stored in Git.

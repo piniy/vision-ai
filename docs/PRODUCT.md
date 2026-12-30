@@ -20,7 +20,7 @@ Situs dirancang khusus untuk perintah mata diskret. Pengguna harus bisa membaca 
 
 | Tahap | Menonton | Membaca |
 |---|---|---|
-| Masuk | Setelah izin kamera, ikuti [kalibrasi penuh atau validasi singkat](INTERACTION.md#adaptive-recalibration) | Gunakan kalibrasi yang sudah divalidasi dalam sesi aktif atau ulang kalibrasi |
+| Masuk | Setelah izin kamera, ikuti [penyiapan singkat](INTERACTION.md#penyiapan-singkat) | Gunakan kalibrasi yang sudah divalidasi dalam sesi aktif atau ulang kalibrasi |
 | Menyusun | Buka Tools → Video, ketik “fase ” lalu terima saran “bulan” atau lanjut mengetik sendiri | Buka Tools → PDF lalu ketik topik |
 | Memeriksa | Tinjau usulan “fase bulan untuk pemula”, pilih asli, revisi atau setujui | Periksa kueri dan sumber pencarian sebelum mengirim |
 | Memilih | Lihat judul, kanal dan durasi bila tersedia. Pilih satu hasil | Bandingkan [kartu informasi PDF](INTERACTION.md#kartu-informasi-pdf) melalui judul, sumber dan satu kalimat pembeda tiap hasil. Pilih satu PDF |

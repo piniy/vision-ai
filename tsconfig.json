@@ -8,5 +8,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["apps/web/src/interaction/**/*.ts"]
+  "include": ["apps/web/src/**/*.test.ts"]
 }

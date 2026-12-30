@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fase-bulan",
+    "title": "Fase Bulan",
+    "publisher": "Contoh Vision AI",
+    "difference": "Menjelaskan mengapa bentuk Bulan tampak berubah dan bedanya dengan gerhana.",
+    "licence": "Ditulis untuk Vision AI",
+    "pages": [
+      {
+        "width": 595,
+        "height": 842
+      },
+      {
+        "width": 595,
+        "height": 842
+      },
+      {
+        "width": 595,
+        "height": 842
+      },
+      {
+        "width": 595,
+        "height": 842
+      }
+    ],
+    "isReadable": true
+  },
+  {
+    "id": "cara-kerja-mata",
+    "title": "Cara Kerja Mata",
+    "publisher": "Contoh Vision AI",
+    "difference": "Mengikuti perjalanan cahaya dari kornea sampai otak.",
+    "licence": "Ditulis untuk Vision AI",
+    "pages": [
+      {
+        "width": 595,
+        "height": 842
+      },
+      {
+        "width": 595,
+        "height": 842
+      },
+      {
+        "width": 595,
+        "height": 842
+      }
+    ],
+    "isReadable": true
+  }
+]

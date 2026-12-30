@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test apps/web/src/interaction/select-gesture.test.ts",
+    "test": "node --test \"apps/web/src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace apps/web",
     "dev": "npm run dev --workspace apps/web",
+    "ai:sample": "node apps/web/scripts/sample-ai.mjs",
+    "gaze:setup": "node apps/web/scripts/setup-gaze.mjs",
+    "documents:prepare": "node apps/web/scripts/prepare-documents.mjs",
     "build": "npm run build --workspace apps/web",
     "start": "npm run start --workspace apps/web",
     "lint": "npm run lint --workspace apps/web",

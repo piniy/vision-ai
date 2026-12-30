@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision AI · Tiga arah visual</title>
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/atkinson-hyperlegible-next/index.css">
+<style>
+:root{--font:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--fg)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:4px solid var(--fg);outline-offset:2px}
+
+/* A · Tepi: the screen edges are the keys, one color per direction. */
+body[data-look=a]{--bg:#eef1f6;--fg:#101828;--soft:#51607a;--card:#fff;--left:#0b6e8a;--up:#8a5300;--right:#7a2e7e;--on:#fff}
+/* B · Papan: a chat with a three-key instrument under it. */
+body[data-look=b]{--bg:#dfe8e2;--fg:#13261d;--soft:#4a6155;--card:#fbfdfb;--left:#1f5c45;--up:#1f5c45;--right:#1f5c45;--on:#f4fbf6}
+/* C · Malam: dim room, huge letters, light gathers at the edge being looked at. */
+body[data-look=c]{--bg:#141b2d;--fg:#e8eefc;--soft:#9fadca;--card:#1f2942;--left:#8fd0ff;--up:#8fd0ff;--right:#8fd0ff;--on:#0d1425}
+
+nav{position:fixed;left:50%;bottom:8px;translate:-50% 0;z-index:9;display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--card);white-space:nowrap}
+nav button{padding:6px 14px;border-radius:99px;font-size:14px}
+nav button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+
+#app{height:100%;position:relative}
+.key{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;isolation:isolate;text-align:center;user-select:none}
+.key::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--tone);transform:scaleY(var(--p,0));transform-origin:bottom;opacity:.28}
+.key.ready::before{opacity:.6}
+.key.hit{animation:hit .22s ease-out}
+@keyframes hit{50%{scale:.95}}
+.k-left{--tone:var(--left)}.k-up{--tone:var(--up)}.k-right{--tone:var(--right)}
+.arrow{font-size:22px;opacity:.75}
+.big{font-weight:750;font-size:clamp(34px,5.4vw,64px);line-height:1.05}
+.kids{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.kids span{font-size:clamp(17px,2vw,24px);letter-spacing:.12em;white-space:pre}
+.word{font-size:clamp(24px,3vw,36px);font-weight:700;line-height:1.2}
+
+.stage{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center}
+.draft{font-size:clamp(30px,4vw,52px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.draft i{font-style:normal;border-left:4px solid currentColor;margin-left:4px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{border-color:transparent}}
+.ghost{color:var(--soft);font-size:20px}
+.ghost b{color:var(--fg);font-size:26px}
+.path{color:var(--soft);font-size:18px}
+.holds{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.holds button{padding:8px 14px;border-radius:99px;background:var(--card);font-size:16px}
+.holds button.ready{background:var(--fg);color:var(--bg)}
+
+/* A layout */
+[data-look=a] .key{background:color-mix(in srgb,var(--tone) 12%,var(--card));color:var(--tone)}
+[data-look=a] .k-left{left:0;top:0;bottom:0;width:23%;border-radius:0 40px 40px 0}
+[data-look=a] .k-right{right:0;top:0;bottom:0;width:23%;border-radius:40px 0 0 40px}
+[data-look=a] .k-up{top:0;left:26%;right:26%;height:26%;border-radius:0 0 40px 40px}
+[data-look=a] .key.ready{color:var(--on)}
+[data-look=a] .key.ready::before{opacity:1}
+[data-look=a] .stage{left:25%;right:25%;top:28%;bottom:64px}
+
+/* B layout */
+[data-look=b] .stage{left:max(16px,calc(50% - 430px));right:max(16px,calc(50% - 430px));top:16px;bottom:44%;justify-content:flex-end;align-items:stretch;text-align:left}
+[data-look=b] .key{bottom:60px;height:30%;width:min(32%,270px);background:var(--card);border-radius:28px;box-shadow:0 8px 0 color-mix(in srgb,var(--fg) 22%,transparent)}
+[data-look=b] .k-left{right:calc(50% + min(16.5%,139px))}
+[data-look=b] .k-right{left:calc(50% + min(16.5%,139px))}
+[data-look=b] .k-up{left:calc(50% - min(16%,135px));height:34%}
+[data-look=b] .bubble{align-self:flex-start;background:var(--card);border-radius:4px 24px 24px 24px;padding:14px 20px;font-size:20px;max-width:80%}
+[data-look=b] .mine{align-self:flex-end;background:var(--left);color:var(--on);border-radius:24px 4px 24px 24px}
+[data-look=b] .holds{justify-content:flex-start}
+
+/* C layout */
+[data-look=c] .key{color:var(--fg)}
+[data-look=c] .key::before{transform:scale(var(--p,0));opacity:.3}
+[data-look=c] .k-left{left:0;top:22%;width:25vw;height:56%;border-radius:0 50% 50% 0}
+[data-look=c] .k-right{right:0;top:22%;width:25vw;height:56%;border-radius:50% 0 0 50%}
+[data-look=c] .k-up{top:-9vh;left:30%;width:40%;height:38%;border-radius:50%;padding-top:7vh}
+[data-look=c] .k-left::before{transform-origin:left center}
+[data-look=c] .k-right::before{transform-origin:right center}
+[data-look=c] .k-up::before{transform-origin:center top}
+[data-look=c] .big{font-size:clamp(34px,5.2vw,80px);font-weight:300;color:var(--left)}
+[data-look=c] .key.ready{background:var(--left);color:var(--on)}
+[data-look=c] .key.ready .big{color:var(--on)}
+[data-look=c] .stage{left:26%;right:26%;top:30%;bottom:64px}
+
+/* Answer blocks: what the model returns, drawn as our own components. */
+.page{width:100%;display:flex;flex-direction:column;align-items:center;gap:18px}
+[data-look=b] .page{align-items:flex-start}
+.title{font-size:clamp(28px,3.4vw,42px);font-weight:750;line-height:1.15}
+.text{font-size:clamp(20px,2.2vw,26px);line-height:1.5;max-width:34ch}
+.moons{display:flex;gap:18px}
+.moons div{display:grid;justify-items:center;gap:6px;font-size:14px;color:var(--soft)}
+.moons i{width:48px;height:48px;border-radius:50%;border:2px solid var(--fg)}
+.media{display:flex;flex-direction:column;background:var(--card);border-radius:20px;overflow:hidden;width:min(100%,400px);text-align:left}
+.media .shot{aspect-ratio:16/7;display:grid;place-items:center;background:#05070d;color:#fff;font-size:44px}
+.media p{padding:12px 16px;font-size:18px}
+.media small{display:block;color:var(--soft);font-size:15px}
+.pdf{flex-direction:row;align-items:stretch}
+.pdf .sheet{flex:0 0 92px;margin:12px;aspect-ratio:3/4;background:repeating-linear-gradient(#fff 0 8px,#b9c2d0 8px 10px);border:8px solid #fff}
+.dots{color:var(--soft);font-size:16px}
+
+@media (max-width:700px){
+  .kids span{font-size:14px;letter-spacing:0}
+  [data-look=a] .stage{left:25%;right:25%}
+  nav button{padding:6px 8px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body data-look="a">
+<div id="app"></div>
+<nav aria-label="Arah visual">
+  <button data-set="a">A Tepi</button>
+  <button data-set="b">B Papan</button>
+  <button data-set="c">C Malam</button>
+  <button data-screen="type">Ketik</button>
+  <button data-screen="read">Jawaban</button>
+</nav>
+<script>
+const HOLD = 600
+const dirs = ['left', 'up', 'right']
+const arrows = { left: '←', up: '↑', right: '→' }
+const chars = 'abcdefghijklmnopqrstuvwxyz '
+const words = 'apa bagaimana bentuk berubah bisa bulan dan fase itu jelaskan kenapa matahari bumi saya tolong video'.split(' ')
+const state = { screen: 'type', text: 'kenapa fase ', path: [], page: 0 }
+
+// Each glance keeps a third: 27 characters, then 9, then 3, then 1.
+const slice = path => path.reduce((set, i) => set.slice(i * set.length / 3, (i + 1) * set.length / 3), chars)
+const thirds = set => [0, 1, 2].map(i => set.slice(i * set.length / 3, (i + 1) * set.length / 3))
+const show = c => c === ' ' ? '␣' : c.toUpperCase()
+const range = set => set.length === 9 ? `${show(set[0])}–${set[8] === ' ' ? 'spasi' : show(set[8])}` : [...set].map(show).join(' ')
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+function suggestion() {
+  const last = state.text.split(' ').pop()
+  if (last) return words.find(w => w.startsWith(last) && w !== last) || ''
+  return state.text.endsWith('fase ') ? 'bulan berubah?' : ''
+}
+function accept() {
+  const s = suggestion()
+  if (!s) return
+  state.text = state.text.slice(0, state.text.lastIndexOf(' ') + 1) + s + ' '
+  state.path = []
+}
+
+const choices = ['Kenapa ada gerhana?', 'Berapa lama satu fase?', 'Gambarkan urutannya']
+const pages = [
+  `<p class="title">Bentuk Bulan tampak berubah</p><p class="text">Matahari selalu menerangi separuh Bulan. Saat Bulan mengelilingi Bumi, bagian terang yang kita lihat ikut berubah.</p>
+   <div class="moons">${[['Baru', '100%'], ['Sabit', '72%'], ['Paruh', '50%'], ['Purnama', '0%']].map(([n, dark]) => `<div><i style="background:linear-gradient(90deg,#27324a ${dark},#ffe9a8 ${dark})"></i>${n}</div>`).join('')}</div>`,
+  `<p class="title">Lihat gerakannya</p><div class="media"><div class="shot">▶</div><p>Fase Bulan dalam 4 menit<small>Contoh video, bukan hasil pencarian</small></p></div>`,
+  `<p class="title">Ada di bacaanmu</p><div class="media pdf"><div class="sheet"></div><p>“Fase Bulan bergantung pada posisinya terhadap Matahari.”<small>Contoh PDF · halaman 12</small></p></div>`,
+  `<p class="title">Mau lanjut ke mana?</p><p class="text">Lirik salah satu pertanyaan.</p>`,
+]
+
+// Every screen is three glances and three holds, the same for all looks.
+function model() {
+  const key = (title, run, kids = '') => ({ title, run, kids })
+  const go = screen => () => { state.screen = screen; state.path = [] }
+  if (state.screen === 'menu') return {
+    short: { left: key('Kirim', () => { state.screen = 'read'; state.page = 0 }), up: key('Kembali', go('type')), right: key('Hapus kata', () => { state.text = state.text.trimEnd().replace(/\S+$/, ''); state.screen = 'type' }) },
+    long: {},
+  }
+  if (state.screen === 'read') {
+    const isChoice = state.page === pages.length - 1
+    return {
+      short: isChoice ? Object.fromEntries(dirs.map((d, i) => [d, key(choices[i], () => { state.text = choices[i]; state.screen = 'menu' })])) : {},
+      long: {
+        left: state.page > 0 && ['Sebelumnya', () => state.page--],
+        up: ['Tulis lagi', () => { state.text = ''; state.screen = 'type' }],
+        right: !isChoice && ['Berikutnya', () => state.page++],
+      },
+    }
+  }
+  const set = slice(state.path)
+  return {
+    short: Object.fromEntries(thirds(set).map((part, i) => [dirs[i], key(range(part), () => {
+      if (part.length === 1) { state.text += part; state.path = [] } else state.path.push(i)
+    }, part.length > 3 ? thirds(part).map(p => [...p].map(show).join('')) : '')])),
+    long: {
+      left: [state.path.length ? 'Mundur' : 'Hapus huruf', () => state.path.length ? state.path.pop() : state.text = state.text.slice(0, -1)],
+      up: ['Menu', go('menu')],
+      right: suggestion() && ['Pakai saran', accept],
+    },
+  }
+}
+
+function render() {
+  const look = document.body.dataset.look
+  const { short, long } = model()
+  const isRead = state.screen === 'read'
+  const keys = dirs.filter(d => short[d]).map(d => {
+    const { title, kids } = short[d]
+    const isWord = title.length > 8
+    return `<button class="key k-${d}" data-dir="${d}"><span class="arrow">${arrows[d]}</span><span class="${isWord ? 'word' : 'big'}">${title}</span>${kids ? `<span class="kids">${kids.map(k => `<span>${k}</span>`).join('')}</span>` : ''}</button>`
+  }).join('')
+  const holds = `<div class="holds">${dirs.filter(d => long[d]).map(d => `<button data-hold="${d}">Tahan ${arrows[d]} ${long[d][0]}</button>`).join('')}</div>`
+  let stage
+  if (isRead) {
+    stage = `<div class="page">${pages[state.page]}</div><p class="dots">${state.page + 1} dari ${pages.length}</p>`
+  } else {
+    const step = state.path.length ? `Huruf di ${range(slice(state.path))}` : state.screen === 'menu' ? 'Periksa dulu sebelum mengirim' : 'Tiga lirikan untuk satu huruf'
+    const history = look === 'b' ? `<p class="bubble">Halo. Mau tahu tentang apa?</p>` : ''
+    const draft = `<p class="draft ${look === 'b' ? 'bubble mine' : ''}">${esc(state.text)}<i></i></p>`
+    const ghost = state.screen === 'type' && suggestion() ? `<p class="ghost">Saran <b>${esc(suggestion())}</b></p>` : ''
+    stage = `${history}${draft}${ghost}<p class="path">${step}</p>`
+  }
+  document.querySelector('#app').innerHTML = `<section class="stage" aria-live="polite">${stage}${holds}</section>${keys}`
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.dataset.set === look || b.dataset.screen === (isRead ? 'read' : 'type'))
+}
+
+function run(dir, isLong) {
+  const { short, long } = model()
+  if (isLong && long[dir]) long[dir][1]()
+  else if (short[dir]) short[dir].run()
+  else return
+  render()
+  document.querySelector(`[data-dir="${dir}"]`)?.classList.add('hit')
+}
+
+let pressed
+function tick() {
+  if (!pressed) return
+  const { short, long } = model()
+  const held = performance.now() - pressed.at
+  const key = document.querySelector(`[data-dir="${pressed.dir}"]`)
+  const hold = document.querySelector(`[data-hold="${pressed.dir}"]`)
+  const ratio = Math.min(1, held / (long[pressed.dir] ? HOLD : 150))
+  if (short[pressed.dir] || long[pressed.dir]) key?.style.setProperty('--p', ratio)
+  key?.classList.toggle('ready', ratio === 1)
+  hold?.classList.toggle('ready', held >= HOLD)
+  requestAnimationFrame(tick)
+}
+const byKey = { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right' }
+addEventListener('keydown', e => {
+  const dir = byKey[e.key]
+  if (!dir) return
+  e.preventDefault()
+  if (e.repeat) return
+  pressed = { dir, at: performance.now() }
+  tick()
+})
+addEventListener('keyup', e => {
+  if (!pressed || byKey[e.key] !== pressed.dir) return
+  const { dir, at } = pressed
+  pressed = undefined
+  run(dir, performance.now() - at >= HOLD)
+  render()
+})
+addEventListener('click', e => {
+  const b = e.target.closest('button')
+  if (!b) return
+  const { set, screen, dir, hold } = b.dataset
+  if (set) document.body.dataset.look = set
+  if (screen) { state.screen = screen; state.path = []; state.page = 0 }
+  if (dir) return run(dir, false)
+  if (hold) return run(hold, true)
+  render()
+})
+const asked = new URLSearchParams(location.search).get('arah')
+if (['a', 'b', 'c'].includes(asked)) document.body.dataset.look = asked
+render()
+</script>
+</body>
+</html>
