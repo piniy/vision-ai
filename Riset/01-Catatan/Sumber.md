@@ -62,3 +62,41 @@ Mulai dengan webcam bawaan, pencahayaan ruangan dan posisi laptop yang terkontro
 [Webcam3DTracker pada revisi b1fbb66](https://github.com/JEOresearch/EyeTracker/tree/b1fbb6627315f8be4d57ca6487d763c095f478c7/Webcam3DTracker) memakai MediaPipe Face Mesh, basis kepala dari landmark wajah, estimasi pusat bola mata, dan rata-rata vektor kedua iris. Prototipe Python memakai kalibrasi pusat dan rata-rata 10 sampel. Tampilan monitor 3D membantu debugging, sedangkan kontrol kursor memetakan sudut ke koordinat piksel. Dokumentasi yang diperiksa belum menyertakan benchmark akurasi. [Lisensi MIT](https://github.com/JEOresearch/EyeTracker/blob/b1fbb6627315f8be4d57ca6487d763c095f478c7/LICENSE) berlaku pada kode repositori dan mewajibkan penyertaan pemberitahuan pada salinan atau bagian substansial. Lisensi dependensi dan bobot diperiksa masing-masing.
 
 Vision AI mengadaptasi prinsip bola mata virtual dan vektor dua iris sebagai kandidat [S03](../../specs/interaction/F01-selection/S03-webcam-input.md#percobaan-geometri-3d). Kualitas demo JEOresearch menjadi alasan eksplorasi. Performa Vision AI harus diukur melalui percobaan sendiri.
+
+## Suara Indonesia untuk Percakapan · 31 Desember 2026
+
+Kandidat untuk didengarkan. Dibaca dari kartu model, belum dijalankan di laptop ini.
+
+| Kandidat | Ukuran | Lisensi | Catatan |
+|---|---|---|---|
+| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) ([demo](https://huggingface.co/spaces/Supertone/supertonic-3)) | ONNX sekitar 400 MB | OpenRAIL-M, ada batasan pemakaian | 31 bahasa termasuk Indonesia. Ada laporan proyeknya diarsipkan September 2026, belum dipastikan |
+| [Piper id_ID news_tts](https://huggingface.co/rhasspy/piper-voices/tree/main/id/id_ID/news_tts/medium) ([contoh suara](https://huggingface.co/rhasspy/piper-voices/resolve/main/id/id_ID/news_tts/medium/samples/speaker_0.mp3)) | 63 MB | Data latih CC BY-NC-SA 4.0 (non-komersial) | Ringan. Satu suara |
+| [MMS-TTS Indonesia](https://huggingface.co/facebook/mms-tts-ind) | 145 MB | CC BY-NC 4.0 (non-komersial) | Perlu konversi ke ONNX untuk dipakai dari Node |
+
+Produk nyata yang dijual tidak boleh memakai Piper id_ID atau MMS. Pembanding tanpa unduhan: suara Indonesia Web Speech API di Edge, teksnya diproses daring.
+
+**Uji Supertonic 3 di laptop, 31 Desember 2026.** Versi [int8 untuk sherpa-onnx](https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11) (sekitar 145 MB) berjalan dari Node 24 dengan `sherpa-onnx-node` 2.0.4, CPU 4 thread, 8 langkah. Sepuluh suara menghasilkan audio 6–8 detik dalam 2–3 detik (RTF 0,35), di luar waktu muat model. Mutu suara belum dinilai pendengar; kamera dan model AI tidak berjalan bersamaan.
+
+## Model AI yang berjalan di HP · 31 Desember 2026
+
+Kandidat untuk diuji, belum menjadi keputusan. Dibaca dari kartu model dan abstrak, belum dijalankan di HP atau laptop ini. Semua angka berasal dari penerbitnya.
+
+| Kandidat | MoE | Ukuran | Bahasa Indonesia | Lisensi |
+|---|---|---|---|---|
+| [Gemma 4 E2B](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) ([ONNX untuk HP](https://huggingface.co/onnx-community/gemma-4-E2B-it-qat-mobile-ONNX)) | Tidak | Berkas 2–2,6 GB. 52 token/detik di GPU S26 Ultra | Tidak disebut. Kartu model menyebut 35+ bahasa | Apache 2.0 |
+| [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) | Belum dipastikan | Memori sekitar 1 GB pada 4-bit | Tercantum | LFM 1.0 |
+| [LFM2.5-8B-A1B](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B) | Ya, total 8,3B, aktif 1,5B | [4,8–5,2 GB](https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF) pada 4-bit | Tidak tercantum | LFM 1.0 |
+| [MobileMoE S/M/L](https://huggingface.co/facebook/MobileMoE-L-SFT) | Ya, total 1,3–5,3B, aktif 0,3–0,9B | Di bawah 3 GB pada 4-bit | Belum diperiksa | Belum diperiksa. Perlu meminta akses |
+
+LFM 1.0 mengizinkan pemakaian komersial hanya untuk pendapatan tahunan di bawah 10 juta dolar AS. MoE terutama menghemat komputasi. Semua expert biasanya tetap harus muat di RAM.
+
+**Penghubung AI SDK.** [`@browser-ai/transformers-js`](https://huggingface.co/docs/transformers.js/integrations/vercel-ai-sdk) 3.0.5 berjalan di browser dan [`@browser-ai/core`](https://developer.chrome.com/blog/prompt-api-with-vercel-ai) 3.0.4 memakai model bawaan Chrome. Keduanya Apache 2.0 dan mensyaratkan `ai` versi 7, seperti di proyek ini. Dukungan `@browser-ai/core` di HP belum diperiksa. [callstackincubator/ai](https://github.com/callstackincubator/ai) memerlukan aplikasi React Native terpisah.
+
+**Makalah.**
+
+- [MobileMoE](https://arxiv.org/abs/2605.27358): diuji di Galaxy S25 dan iPhone 16 Pro. MobileMoE-S menghasilkan token 2,2–3,4× lebih cepat daripada MobileLLM-Pro pada memori bobot INT4 yang sebanding.
+- [Paging the Experts](https://arxiv.org/abs/2609.29032) ([kode](https://github.com/MusaShams/Routide)): Qwen3.6-35B-A3B di iPhone dengan expert dimuat dari penyimpanan, puncak memori 1,87–2,73 GiB.
+- [EStream](https://arxiv.org/abs/2609.06551): mempercepat pemrosesan prompt untuk MoE 7B–16B di HP Snapdragon.
+- [EdgeMoE](https://arxiv.org/abs/2308.14352) dan [Cache-Conditional Experts](https://arxiv.org/abs/2412.00099): menyimpan expert di penyimpanan dan memuat yang diperlukan ke memori.
+
+Usulan uji pertama: Gemma 4 E2B. Bandingkan mutu bahasa Indonesia dengan Qwen3 4B yang dipakai sekarang, lalu ukur memori dan kelancaran saat estimasi tatapan berjalan bersamaan di HP.

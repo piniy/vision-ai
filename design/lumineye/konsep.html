@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumineye — konsep</title>
+<style>
+  :root{
+    --page:#eef1f8; --ink:#14202e; --muted:#4a5a6e;
+    --left:#0b6e8a; --up:#8a5300; --right:#7a2e7e;
+    --glass:rgb(255 255 255/.55); --edge:rgb(255 255 255/.9);
+    --spring:cubic-bezier(.34,1.56,.64,1);
+  }
+  :root[data-theme=dark]{
+    --page:#0c111b; --ink:#eaf0fa; --muted:#a9b6cb;
+    --left:#7fd3ee; --up:#f0be6a; --right:#dea3e3;
+    --glass:rgb(30 40 60/.55); --edge:rgb(255 255 255/.14);
+  }
+  *{box-sizing:border-box;margin:0}
+  body{height:100dvh;overflow:hidden;color:var(--ink);font:400 20px/1.4 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+    /* Static on purpose: movement at the side of the eye pulls the gaze toward it. */
+    background:
+      radial-gradient(45% 55% at 8% 55%,color-mix(in srgb,var(--left) 28%,transparent),transparent),
+      radial-gradient(45% 45% at 50% 0,color-mix(in srgb,var(--up) 24%,transparent),transparent),
+      radial-gradient(45% 55% at 92% 55%,color-mix(in srgb,var(--right) 26%,transparent),transparent),
+      var(--page);
+    user-select:none}
+  .key{position:fixed;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;overflow:hidden;
+    border:1px solid var(--edge);border-radius:40px;background:var(--glass);color:var(--tone);
+    backdrop-filter:blur(24px) saturate(170%);
+    box-shadow:inset 0 1px 0 var(--edge),0 10px 30px rgb(20 32 46/.10);
+    transition:opacity .15s,filter .15s,transform .26s var(--spring),box-shadow .15s;cursor:pointer;touch-action:none}
+  #left{--tone:var(--left);left:14px;top:14px;bottom:14px;width:21vw;--out:-10px,0;--from:left}
+  #right{--tone:var(--right);right:14px;top:14px;bottom:14px;width:21vw;--out:10px,0;--from:right}
+  #up{--tone:var(--up);top:14px;left:calc(21vw + 40px);right:calc(21vw + 40px);height:27dvh;--out:0,-10px;--from:top}
+  .key b{font-size:clamp(26px,4.2vw,56px);line-height:1.1;position:relative}
+  .key i{font-style:normal;font-size:30px;position:relative}
+  #left b,#right b{font-size:clamp(22px,2.8vw,48px);padding:0 8px}
+  .key small{font-size:18px;position:relative;letter-spacing:.06em}
+  /* Light that pours in from the looked-at edge, one to one with the hold. */
+  .light{position:absolute;inset:0;background:var(--tone);opacity:.3;transform-origin:var(--from);transform:scale(0)}
+  #left .light{transform:scaleX(var(--f,0))}
+  #right .light{transform:scaleX(var(--f,0))}
+  #up .light{transform:scaleY(var(--f,0))}
+  .key:not(.on) .light{transition:transform .26s ease-out}
+  body.busy .key:not(.on){opacity:.4;filter:saturate(.3)}
+  .key.on{transform:translate(var(--out))}
+  .key.ready{transform:translate(var(--out)) scale(1.04);color:var(--page);background:var(--tone);
+    box-shadow:0 0 0 4px var(--page),0 0 0 8px var(--tone),0 0 60px var(--tone)}
+  .key.ready .light{opacity:0}
+  .key.done{animation:press .26s ease-out}
+  @keyframes press{30%{scale:.93}70%{scale:1.03}}
+  main{position:fixed;left:calc(21vw + 40px);right:calc(21vw + 40px);top:calc(27dvh + 30px);bottom:90px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+  #eye{width:96px;height:56px;border-radius:50%;border:4px solid var(--ink);display:grid;place-items:center}
+  #pupil{width:22px;height:22px;border-radius:50%;background:var(--ink);transition:translate .12s ease-out}
+  #text{font-size:clamp(34px,4.6vw,54px);font-weight:700;overflow-wrap:anywhere}
+  #text span{display:inline-block;animation:pop .18s var(--spring)}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.7)}}
+  #hint{color:var(--muted);min-height:2.8em}
+  #hint.ready{color:var(--ink);font-weight:700;font-size:26px}
+  footer{position:fixed;bottom:16px;left:calc(21vw + 40px);right:calc(21vw + 40px);display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  footer button{font:700 16px inherit;font-family:inherit;min-height:44px;padding:0 20px;border-radius:99px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);backdrop-filter:blur(16px);cursor:pointer}
+  @media (prefers-reduced-transparency:reduce){.key,footer button{backdrop-filter:none;background:var(--page);border-color:var(--muted)}}
+  @media (prefers-reduced-motion:reduce){.key,.key.on,.key.ready{transform:none;transition:none}.key.done,#text span{animation:none}#pupil{transition:none}}
+</style>
+</head>
+<body>
+<button class="key" id="left"></button>
+<button class="key" id="up"></button>
+<button class="key" id="right"></button>
+<main>
+  <div id="eye" aria-hidden="true"><div id="pupil"></div></div>
+  <div id="text" aria-live="polite"></div>
+  <p id="hint"></p>
+</main>
+<footer>
+  <button id="sound">Suara: nyala</button>
+  <button id="theme">Tema gelap</button>
+</footer>
+<script>
+const SHORT=200, LONG=800; // nilai awal proyek, belum diukur
+const groups=[['ABC','DEF','GHI'],['JKL','MNO','PQR'],['STU','VWX','YZ␣']];
+const dirs=['left','up','right'], arrows={left:'←',up:'↑',right:'→'};
+const $=id=>document.getElementById(id);
+let screen='home', path=[], draft='', active=null, start=0, stage=0, raf=0, audio=null, sound=true;
+
+function options(){
+  if(screen==='home') return {
+    left:{label:'Percakapan',run:()=>go('type')},
+    up:{label:'Vision AI',run:()=>go('type')},
+    right:{label:'Kontrol IoT',run:()=>{}}};
+  const at=(d,i)=>path.length===0?{label:['A–I','J–R','S–␣'][i],sub:groups[i].join(' ')}
+    :path.length===1?{label:groups[path[0]][i]}
+    :{label:groups[path[0]][path[1]][i]};
+  return Object.fromEntries(dirs.map((d,i)=>[d,{...at(d,i),
+    run(){ if(path.length<2) path.push(i);
+      else { const c=groups[path[0]][path[1]][i]; draft+=c==='␣'?' ':c; path=[]; } },
+    long:d==='left'?{label:path.length?'Mundur':draft?'Hapus':'Beranda',run(){
+      if(path.length) path.pop(); else if(draft) draft=draft.slice(0,-1); else go('home'); }}:null}]));
+}
+function go(s){screen=s;path=[];}
+
+function render(){
+  const o=options();
+  for(const d of dirs){
+    const v=o[d], el=$(d);
+    const label=active===d&&stage===2?v.long.label:v.label;
+    el.innerHTML=`<span class="light"></span><i>${arrows[d]}</i><b>${label}</b>`+
+      (v.sub?`<small>${v.sub}</small>`:'')+(v.long?`<small>Tahan: ${v.long.label}</small>`:'');
+  }
+  const text=screen==='home'?'Lumineye':draft;
+  $('text').innerHTML=text?text.slice(0,-1)+`<span>${text.slice(-1)}</span>`:'&nbsp;';
+  idle();
+}
+function idle(){$('hint').className='';$('hint').textContent=screen==='home'
+  ?'Tahan tombol panah = lirik. Lepas = kembali ke tengah.':'Tiga lirikan untuk satu huruf.';}
+
+function tone(hz,ms){
+  if(!sound) return;
+  audio??=new AudioContext();
+  const o=new OscillatorNode(audio,{frequency:hz}), g=new GainNode(audio,{gain:.06}), t=audio.currentTime+ms/1000;
+  g.gain.setTargetAtTime(0,t-.02,.008); o.connect(g).connect(audio.destination); o.start(); o.stop(t+.03);
+}
+
+function begin(d){
+  if(active) return;
+  active=d; start=performance.now(); stage=0;
+  document.body.classList.add('busy'); $(d).classList.remove('done'); $(d).classList.add('on');
+  $('pupil').style.translate={left:'-28px 0',up:'0 -12px',right:'28px 0'}[d];
+  tone(330,30); tick();
+}
+function tick(){
+  const v=options()[active], el=$(active), held=performance.now()-start;
+  el.style.setProperty('--f',Math.min(1,held/(v.long?LONG:SHORT)));
+  const next=v.long&&held>=LONG?2:held>=SHORT?1:0;
+  if(next!==stage){
+    stage=next;
+    if(stage===2){el.querySelector('b').textContent=v.long.label;tone(780,90);} else tone(520,60);
+    el.classList.add('ready');
+    $('hint').className='ready'; $('hint').textContent=(stage===2?v.long.label:v.label)+' siap. Lihat ke tengah.';
+  }
+  raf=setTimeout(tick,16);
+}
+function end(confirm){
+  if(!active) return;
+  clearTimeout(raf);
+  const d=active, el=$(d), v=options()[d], s=stage;
+  active=null; el.classList.remove('on','ready'); el.style.setProperty('--f',0);
+  document.body.classList.remove('busy'); $('pupil').style.translate='0 0';
+  if(!confirm||!s){idle();return;}
+  tone(1040,70); (s===2?v.long:v).run(); render(); void el.offsetWidth; el.classList.add('done');
+}
+const keys={ArrowLeft:'left',ArrowUp:'up',ArrowRight:'right'};
+addEventListener('keydown',e=>{if(keys[e.key]){e.preventDefault();if(!e.repeat)begin(keys[e.key]);}else if(e.key==='Escape')end(false);});
+addEventListener('keyup',e=>{if(keys[e.key]===active)end(true);});
+addEventListener('blur',()=>end(false));
+for(const d of dirs){
+  $(d).addEventListener('pointerdown',()=>begin(d));
+  $(d).addEventListener('pointerup',()=>end(true));
+  $(d).addEventListener('pointerleave',()=>end(false));
+}
+$('sound').onclick=e=>{sound=!sound;e.target.textContent='Suara: '+(sound?'nyala':'mati');e.target.blur();};
+$('theme').onclick=e=>{const r=document.documentElement,dark=r.dataset.theme!=='dark';r.dataset.theme=dark?'dark':'';e.target.textContent=dark?'Tema terang':'Tema gelap';e.target.blur();};
+render();
+</script>
+</body>
+</html>

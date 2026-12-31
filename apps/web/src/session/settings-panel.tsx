@@ -1,13 +1,12 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import type { GazeSettings, Preset } from '../gaze/gaze-settings'
+import { presetLabels, type GazeSettings, type Preset } from '../gaze/gaze-settings'
 import type { Recalibrate } from './options'
 import { applyTheme, currentTheme, type Theme } from './theme'
 
 const themeLabels: Record<Theme, string> = { light: 'Terang', dark: 'Gelap' }
 
-const presetLabels: Record<Preset, string> = { low: 'Rendah', normal: 'Normal', high: 'Tinggi' }
 const button =
   'min-h-11 rounded-full border-2 border-frame bg-surface px-5 py-2 text-lg font-bold focus-visible:outline-2'
 
@@ -41,7 +40,7 @@ export function SettingsPanel({
       <dialog
         ref={dialog}
         aria-labelledby="settings-title"
-        className="m-auto w-full max-w-md rounded-3xl bg-page p-6 text-left text-ink backdrop:bg-ink/60"
+        className="m-auto w-full max-w-md rounded-3xl bg-page p-6 text-start text-ink backdrop:bg-ink/60"
       >
         <form method="dialog" className="grid gap-6">
           <h2 id="settings-title" className="text-2xl font-bold">

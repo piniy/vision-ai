@@ -1,4 +1,10 @@
 export type Preset = 'low' | 'normal' | 'high'
+export const presets: readonly Preset[] = ['low', 'normal', 'high']
+export const presetLabels: Record<Preset, string> = {
+  low: 'Rendah',
+  normal: 'Normal',
+  high: 'Tinggi',
+}
 // Degrees from where the person looks at the middle of the screen.
 export type Reach = { sideDeg: number; upDeg: number }
 export type GazeSettings = { preset: Preset; needsReturn: boolean }

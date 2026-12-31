@@ -222,7 +222,20 @@ export function useGestures(
     start()
   }
 
+  // Tries a sensitivity without saving it. Null returns to the saved one.
+  const preview = useCallback(
+    (preset: GazeSettings['preset'] | null) => {
+      currentSettings.current = preset ? { ...settings, preset } : settings
+    },
+    [settings],
+  )
+
+  // Silent until the camera starts, because browsers only allow sound after a click.
+  const announce = useCallback((tone: 'ready' | 'trouble') => sound.current?.play(tone), [])
+
   return {
+    announce,
+    preview,
     gaze,
     progress,
     chosen,

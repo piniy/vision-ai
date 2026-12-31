@@ -1,40 +1,53 @@
-import { offersGlances, type Source } from '../chat/blocks'
+import {
+  BadgeQuestionMark,
+  CloudOff,
+  FileText,
+  FileWarning,
+  Globe,
+  MessageCircleX,
+  SearchX,
+  Sparkles,
+  VideoOff,
+  VolumeX,
+  WandSparkles,
+} from 'lucide-react'
+import type { Source } from '../chat/blocks'
 import { groupLabels, subgroupLabel } from '../keyboard/letter-groups'
 import { DocumentCard } from '../documents/reader'
 import { currentDocument } from '../documents/shelf'
 import { VideoCard } from '../videos/video-card'
 import { Timeline } from '../videos/timeline'
-import { currentVideo, jumpRange, openedVideo, type Failure } from '../videos/videos'
+import { currentVideo, jumpRange, type Failure } from '../videos/videos'
 import { AnswerPage } from './answer-page'
-import { EyeMark } from './eye-mark'
 import type { Options } from './options'
-import { draftText, replyPages, sharedVideos, webSourceOf, type Session } from './session'
+import { Iris } from './progress-marks'
+import { draftText, lastAnswer, replyPages, sharedVideos, webSourceOf, type Session } from './session'
+import { Trouble } from './trouble'
 
 const failureText: Record<Failure, string> = {
   embedding: 'Pemilik video tidak mengizinkan pemutaran di sini. Pilih video lain.',
   missing: 'Video ini sudah dihapus atau dibuat pribadi. Pilih video lain.',
-  other: 'Video tidak bisa diputar. Periksa internet lalu coba lagi.',
+  other: 'Periksa internet lalu coba lagi.',
 }
 
 export function ScreenContent({
   session,
   candidates,
+  waiting,
 }: {
   session: Session
   candidates: readonly string[]
+  // What the open question is waiting for.
+  waiting: string
 }) {
   const { screen, path, reply, shelf, videos } = session
   const video = currentVideo(videos)
   const entry = currentDocument(shelf)
-  const about = session.isVideo ? (
-    <Hint>Kueri video</Hint>
-  ) : (
-    session.documentId && entry && <Hint>Tentang PDF: {entry.title}</Hint>
-  )
+  const about = session.documentId && entry && <Hint>Tentang PDF: {entry.title}</Hint>
 
   switch (screen) {
     case 'type': {
-      const word = candidates.at(session.suggestion % (candidates.length || 1))
+      const word = candidates.at(0)
       return (
         <>
           {about}
@@ -53,15 +66,42 @@ export function ScreenContent({
       )
     }
     case 'review':
+    case 'reviewMenu':
       return (
         <>
-          {session.documentId && about}
-          <Hint>{session.isVideo ? 'Cari video ini?' : 'Kirim pertanyaan ini?'}</Hint>
+          {about}
+          <Hint>
+            {session.isSpeech
+              ? 'Bacakan kalimat ini?'
+              : session.documentId
+                ? 'Kirim pertanyaan ini?'
+                : 'Tanya AI, atau cari videonya?'}
+          </Hint>
           <Draft text={draftText(session)} />
           {session.documentId && <Hint>Teks dari PDF ini ikut dikirim ke model AI.</Hint>}
-          {session.isVideo && <Hint>Kueri dikirim ke YouTube.</Hint>}
+          {!session.documentId && !session.isSpeech && (
+            <Hint>Cari video mengirim teks ini ke YouTube.</Hint>
+          )}
           <SharedVideos session={session} />
         </>
+      )
+    case 'speaking':
+    case 'spoken':
+      return (
+        <>
+          <Draft text={draftText(session)} />
+          <Hint>{screen === 'speaking' ? 'Membacakan' : 'Sudah dibacakan'}</Hint>
+        </>
+      )
+    case 'speechFailed':
+      return (
+        <Trouble
+          icon={VolumeX}
+          title="Suara tidak bisa dibuat"
+          advice="Kalimatmu masih ada. Periksa apakah model suara sudah terpasang."
+        >
+          {draftText(session)}
+        </Trouble>
       )
     case 'searchReview':
       return (
@@ -76,8 +116,8 @@ export function ScreenContent({
     case 'tidying':
       return (
         <>
-          <p className="max-w-2xl text-2xl text-muted">{draftText(session)}</p>
-          <EyeMark />
+          <Iris />
+          <Question>{draftText(session)}</Question>
           <Hint>Menyusun kalimat</Hint>
         </>
       )
@@ -85,15 +125,17 @@ export function ScreenContent({
       return <Suggestion session={session} />
     case 'noSuggestion':
       return (
-        <>
-          <Draft text={draftText(session)} />
-          <Hint>
-            {session.tidy?.hasFailed
-              ? 'Usulan tidak didapat. Periksa apakah model AI sedang berjalan.'
-              : 'AI tidak punya usulan lain untuk draf ini.'}{' '}
-            Draf tidak berubah.
-          </Hint>
-        </>
+        <Trouble
+          icon={WandSparkles}
+          title={session.tidy?.hasFailed ? 'Usulan tidak didapat' : 'Tidak ada usulan lain'}
+          advice={
+            session.tidy?.hasFailed
+              ? 'Kalimatmu tidak berubah. Periksa apakah model AI sedang berjalan.'
+              : 'Kalimatmu tidak berubah.'
+          }
+        >
+          {draftText(session)}
+        </Trouble>
       )
     case 'confirm':
       return (
@@ -107,31 +149,81 @@ export function ScreenContent({
     case 'waitingMenu':
       return (
         <>
-          <p className="max-w-2xl text-2xl text-muted">{reply?.question}</p>
-          <EyeMark />
-          <Hint>{reply?.isWeb ? 'Mencari di web' : 'Menyiapkan jawaban'}</Hint>
+          <Iris />
+          <Question>{reply?.question}</Question>
+          <Hint>{waiting}</Hint>
         </>
       )
     case 'reading':
     case 'readingMenu':
-    case 'clarifyMenu':
       return <Answer session={session} />
     case 'failed':
+      return reply?.isWeb ? (
+        <Trouble
+          icon={CloudOff}
+          title="Web tidak bisa dicari"
+          advice="Pertanyaanmu tersimpan. Periksa internet, kunci Tavily dan model AI."
+        >
+          {reply.question}
+        </Trouble>
+      ) : (
+        <Trouble
+          icon={MessageCircleX}
+          title="Jawaban tidak didapat"
+          advice="Pertanyaanmu tersimpan. Periksa apakah model AI sedang berjalan."
+        >
+          {reply?.question}
+        </Trouble>
+      )
+    case 'panel':
+      return <p className="text-3xl font-semibold">Panel kontrol</p>
+    case 'settings':
+      return <p className="text-3xl font-semibold">Setting</p>
+    case 'sensitivity':
+      return <p className="text-3xl font-semibold">Sensitivitas tatapan</p>
+    case 'calibration':
+      return <p className="text-3xl font-semibold">Kalibrasi</p>
+    case 'trial':
       return (
         <>
-          <Draft text={reply?.question ?? ''} />
-          <Hint>
-            {reply?.isWeb
-              ? 'Pencarian tidak berhasil. Periksa internet, kunci Tavily dan model AI.'
-              : 'Jawaban tidak didapat. Periksa apakah model AI sedang berjalan.'}
-          </Hint>
+          <p className="text-3xl font-semibold">Coba sensitivitas ini</p>
+          <Hint>Lirik salah satu tombol. Kembali sendiri setelah 10 detik.</Hint>
+        </>
+      )
+    case 'trialConfirm':
+      return (
+        <>
+          <p className="text-3xl font-semibold">Pakai sensitivitas ini?</p>
+          <Hint>Konfirmasi ini memakai sensitivitas lama.</Hint>
+        </>
+      )
+    case 'words':
+      return (
+        <>
+          <Draft text={session.words.join(' ')} openWord={session.open} />
+          <Hint>Saran lain</Hint>
+        </>
+      )
+    case 'digits':
+      return (
+        <>
+          <Draft text={session.words.join(' ')} openWord={session.open} hasCaret />
+          <Hint>Angka</Hint>
         </>
       )
     case 'menu':
-    case 'moreMenu':
-    case 'questionMenu':
-    case 'tools':
-      return <Hint>{screen === 'tools' ? 'Alat' : 'Menu'}</Hint>
+      return <Hint>Menu</Hint>
+    case 'quick':
+      return (
+        <>
+          <p className="text-3xl font-semibold">Akses cepat</p>
+          <Hint>
+            {videos.opened || shelf.opened || lastAnswer(session)
+              ? 'Lanjutkan yang terakhir dibuka'
+              : 'Belum ada yang dibuka'}
+          </Hint>
+        </>
+      )
     case 'shelf':
       return (
         entry && (
@@ -143,22 +235,24 @@ export function ScreenContent({
       )
     case 'documentFailed':
       return (
-        <>
-          <p className="text-3xl font-semibold">{entry?.title}</p>
-          <Hint>PDF ini tidak bisa dibuka. Coba lagi atau pilih dokumen lain.</Hint>
-        </>
+        <Trouble
+          icon={FileWarning}
+          title="PDF tidak bisa dibuka"
+          advice="Coba lagi, atau pilih PDF lain dari daftar."
+        >
+          {entry?.title}
+        </Trouble>
       )
     // The reader fills the screen instead.
     case 'document':
     case 'documentMenu':
-    case 'documentMore':
     case 'documentZoom':
       return null
     case 'videoSearching':
       return (
         <>
-          <p className="max-w-2xl text-2xl text-muted">{videos.query}</p>
-          <EyeMark />
+          <Iris />
+          <Question>{videos.query}</Question>
           <Hint>Mencari video</Hint>
         </>
       )
@@ -174,26 +268,29 @@ export function ScreenContent({
       )
     case 'noVideos':
       return (
-        <>
-          <Draft text={videos.query} />
-          <Hint>Video tidak ditemukan.</Hint>
-        </>
+        <Trouble icon={SearchX} title="Video tidak ditemukan" advice="Coba kata yang lebih umum.">
+          {videos.query}
+        </Trouble>
       )
     case 'videoSearchFailed':
       return (
-        <>
-          <Draft text={videos.query} />
-          <Hint>Pencarian video tidak berhasil. Periksa internet dan kunci YouTube.</Hint>
-        </>
+        <Trouble
+          icon={CloudOff}
+          title="Pencarian video gagal"
+          advice="Kata carianmu tersimpan. Periksa internet dan kunci YouTube."
+        >
+          {videos.query}
+        </Trouble>
       )
     case 'playFailed':
       return (
-        <>
-          <p className="line-clamp-3 max-w-3xl text-3xl font-semibold">
-            {openedVideo(videos)?.title}
-          </p>
-          <Hint>{failureText[videos.failure]}</Hint>
-        </>
+        <Trouble
+          icon={VideoOff}
+          title="Video tidak bisa diputar"
+          advice={failureText[videos.failure]}
+        >
+          {videos.opened?.title}
+        </Trouble>
       )
     case 'player':
       return null
@@ -243,30 +340,19 @@ function Suggestion({ session }: { session: Session }) {
   )
 }
 
+// One finished part at a time. Text that is being read never moves or grows.
 function Answer({ session }: { session: Session }) {
-  const pages = replyPages(session)
   const { reply, page } = session
-  const isLastPage = page >= pages.length - 1
-  const { block } = pages[page]
+  const current = replyPages(session)[page]
+  const { block } = current
   const isChoice = block.type === 'choices' || block.type === 'clarify'
   return (
-    <article className={`grid w-full max-w-3xl gap-6 ${isChoice ? 'text-center' : 'text-left'}`}>
-      {page === 0 && <p className="text-lg text-muted">{reply?.question}</p>}
+    <article className={`grid w-full max-w-3xl gap-6 ${isChoice ? 'text-center' : 'text-start'}`}>
+      {page === 0 && <p className="text-xl text-muted first-letter:uppercase">{reply?.question}</p>}
       <div key={page} className="grid animate-appear gap-6 motion-reduce:animate-none">
-        <AnswerPage page={pages[page]} />
+        <AnswerPage page={current} />
+        <SourceLabel source={block.source} />
       </div>
-      <SourceLabel source={block.source} />
-      <Hint>
-        {reply?.status === 'streaming'
-          ? `Bagian ${page + 1}, jawaban masih disusun`
-          : `Bagian ${page + 1} dari ${pages.length}`}
-        {page === 0 &&
-          pages.length > 1 &&
-          !offersGlances(block) &&
-          '. Tahan lirikan ke kanan untuk lanjut'}
-        {isLastPage && reply?.status === 'failed' && '. Jawaban terputus'}
-        {isLastPage && reply?.status === 'stopped' && '. Dihentikan'}
-      </Hint>
     </article>
   )
 }
@@ -278,14 +364,24 @@ function SharedVideos({ session }: { session: Session }) {
 
 function SourceLabel({ source }: { source: Source | undefined }) {
   if (source === undefined) return null
-  if (typeof source === 'number') return <p className="text-lg font-bold">PDF · hlm. {source}</p>
-  if (typeof source === 'object')
-    return <p className="text-lg font-bold wrap-anywhere">Web · {source.site}</p>
+  let Icon = Sparkles
+  let label = 'Pengetahuan umum AI, tanpa sumber'
+  if (source === 'unverified') {
+    Icon = BadgeQuestionMark
+    label = 'Belum terbukti, kutipannya tidak ditemukan'
+  } else if (typeof source === 'number') {
+    Icon = FileText
+    label = `PDF, halaman ${source}`
+  } else if (typeof source === 'object') {
+    Icon = Globe
+    label = `Web, ${source.site}`
+  }
   return (
-    <p className="text-lg font-bold">
-      {source === 'general'
-        ? 'Pengetahuan umum, tanpa sumber'
-        : 'Belum terbukti. Kutipannya tidak ditemukan di sumber'}
+    <p
+      className={`flex items-center gap-2.5 text-lg wrap-anywhere ${source === 'unverified' ? 'font-bold text-up' : 'text-muted'}`}
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
+      {label}
     </p>
   )
 }
@@ -294,7 +390,7 @@ function WebSourceCard({ session }: { session: Session }) {
   const source = webSourceOf(session)
   if (!source) return null
   return (
-    <article className="grid w-full max-w-3xl gap-5 text-left">
+    <article className="grid w-full max-w-3xl gap-5 text-start">
       <p className="text-lg font-bold wrap-anywhere">Web · {source.site}</p>
       <h2 className="line-clamp-2 text-3xl leading-snug font-bold text-balance">{source.title}</h2>
       <blockquote className="line-clamp-5 text-2xl leading-relaxed">“{source.quote}”</blockquote>
@@ -323,6 +419,15 @@ function Draft({
         {hasCaret && <span aria-hidden="true" className="ml-1 border-l-4 border-ink" />}
       </p>
     </div>
+  )
+}
+
+// What is being worked on, quieter than a draft that can still change.
+function Question({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="line-clamp-3 max-w-2xl text-3xl leading-snug font-semibold text-muted wrap-anywhere">
+      {children}
+    </p>
   )
 }
 

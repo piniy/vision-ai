@@ -5,9 +5,11 @@ import {
   emptyShelf,
   hasPage,
   reduceShelf,
+  showDocument,
   type Shelf,
   type ShelfAction,
 } from '../documents/shelf.ts'
+import type { Preset } from '../gaze/gaze-settings.ts'
 import type { Direction } from '../interaction/select-gesture.ts'
 import {
   emptyVideos,
@@ -21,8 +23,16 @@ import { letterAt } from '../keyboard/letter-groups.ts'
 export type Screen =
   | 'type'
   | 'menu'
-  | 'moreMenu'
+  | 'words'
+  | 'digits'
+  | 'panel'
+  | 'settings'
+  | 'sensitivity'
+  | 'trial'
+  | 'trialConfirm'
+  | 'calibration'
   | 'review'
+  | 'reviewMenu'
   | 'tidying'
   | 'suggestions'
   | 'noSuggestion'
@@ -31,20 +41,20 @@ export type Screen =
   | 'waitingMenu'
   | 'reading'
   | 'readingMenu'
-  | 'clarifyMenu'
   | 'failed'
   | 'rest'
   | 'restMenu'
   | 'shelf'
   | 'document'
   | 'documentMenu'
-  | 'documentMore'
   | 'documentZoom'
   | 'documentFailed'
-  | 'questionMenu'
   | 'searchReview'
   | 'source'
-  | 'tools'
+  | 'quick'
+  | 'speaking'
+  | 'spoken'
+  | 'speechFailed'
   | VideoScreen
 export type Turn = { question: string; answer: string }
 // Only the reply belonging to `id` may change the session. Late replies are ignored.
@@ -60,12 +70,12 @@ export type Reply = {
 export type Search = { query: string; from: 'review' | 'readingMenu' }
 // Sentences the AI made from the draft. The draft changes only when one is accepted.
 export type Tidy = { id: number; sentences: string[]; index: number; hasFailed: boolean }
-// One draft with its answers. The chat, each document and the video search have their own.
+// One draft with its answers. The chat, each document and Percakapan have their own.
 type Conversation = {
   // The document that the questions are about, or null for the chat.
   documentId: string | null
-  // True when the draft is a video query instead of a question.
-  isVideo: boolean
+  // True when the draft is said aloud to someone nearby, never sent to the AI.
+  isSpeech: boolean
   words: string[]
   // The word being typed, and the glances made toward its next character.
   open: string
@@ -78,11 +88,25 @@ type Conversation = {
 }
 export type Session = Conversation & {
   screen: Screen
+  area: Area
+  // Counts spoken sentences, so a late result from a stopped one is ignored.
+  speech: number
+  // The screen that the panel covers.
+  panelFrom: Screen
+  // Where Kembali leads from quick access.
+  isQuickFromPanel: boolean
+  // The conversation that asked last: a document's, or null for the chat.
+  lastAsked: string | null
+  // The sensitivity being tried, not saved yet.
+  trial: Preset | null
   // The conversations that are not on screen.
   parked: Conversation[]
   shelf: Shelf
   videos: Videos
-  suggestion: number
+  // Which three of the other words are on screen.
+  wordPage: number
+  // The range of digits being narrowed down, empty at the start.
+  digitSet: string
   // Typed words, newest first, so they are offered the next time.
   learned: string[]
   tidy: Tidy | null
@@ -99,9 +123,19 @@ export type Area = 'home' | 'talk' | 'vision' | 'iot'
 export type Action =
   // Leaving or entering a part always lands on the typing screen, never inside a menu.
   | { type: 'go'; area: Area }
+  | { type: 'speak' }
+  | { type: 'spoken'; id: number }
+  | { type: 'speechFailed'; id: number }
+  | { type: 'newSentence' }
+  | { type: 'openPanel' }
+  | { type: 'closePanel' }
+  | { type: 'openQuick' }
+  | { type: 'resumeAnswer' }
+  | { type: 'tryPreset'; preset: Preset }
+  | { type: 'endTrial' }
   | ShelfAction
   | VideoAction
-  | { type: 'startVideo' }
+  | { type: 'editVideoQuery' }
   | { type: 'openChat' }
   | { type: 'askDocument' }
   | { type: 'showDocumentAnswer' }
@@ -109,8 +143,8 @@ export type Action =
   | { type: 'show'; screen: Screen }
   | { type: 'key'; group: Direction }
   | { type: 'back' }
-  | { type: 'eraseWord' }
-  | { type: 'nextSuggestion' }
+  | { type: 'moreWords' }
+  | { type: 'digit'; choice: string }
   | { type: 'pickWord'; word: string }
   | { type: 'tidy' }
   | { type: 'nextSentence' }
@@ -138,7 +172,7 @@ export type Action =
 
 const emptyConversation: Conversation = {
   documentId: null,
-  isVideo: false,
+  isSpeech: false,
   words: [],
   open: '',
   path: [],
@@ -151,10 +185,17 @@ const emptyConversation: Conversation = {
 export const initialSession: Session = {
   ...emptyConversation,
   screen: 'type',
+  area: 'home',
+  speech: 0,
+  panelFrom: 'type',
+  isQuickFromPanel: false,
+  lastAsked: null,
+  trial: null,
   parked: [],
   shelf: emptyShelf,
   videos: emptyVideos,
-  suggestion: 0,
+  wordPage: 0,
+  digitSet: '',
   learned: [],
   tidy: null,
   untidied: null,
@@ -168,13 +209,13 @@ export function draftText(session: Session) {
 }
 
 // Each block starts on its own page, so later blocks never move what is being read.
-export function replyPages({ reply }: Session): Page[] {
+export function replyPages({ reply }: Pick<Session, 'reply'>): Page[] {
   return reply ? reply.blocks.flatMap(pagesOf) : []
 }
 
 // The videos an answer may point at. They come from a search that the user approved.
-export function sharedVideos({ documentId, isVideo, videos }: Session) {
-  return documentId || isVideo ? [] : videos.results.slice(0, maxSharedVideos)
+export function sharedVideos({ documentId, videos }: Session) {
+  return documentId ? [] : videos.results.slice(0, maxSharedVideos)
 }
 
 // The website behind the part on screen, when its quote was found there.
@@ -191,31 +232,117 @@ export function documentReply(session: Session) {
   return session.parked.find(({ documentId }) => documentId === id)?.reply ?? null
 }
 
+// The answer that quick access opens again, wherever it was asked.
+export function lastAnswer(session: Session): Pick<Conversation, 'reply' | 'page'> | undefined {
+  const { documentId, isSpeech, parked, lastAsked } = session
+  const isWanted = (one: Conversation) => one.documentId === lastAsked && !one.isSpeech
+  const found = documentId === lastAsked && !isSpeech ? session : parked.find(isWanted)
+  return found?.reply ? found : undefined
+}
+
+export function answerScreen(session: Session): Screen {
+  if (replyPages(session).length > 0) return 'reading'
+  return session.reply?.status === 'streaming' ? 'waiting' : 'failed'
+}
+
+// Screens drawn over another one, which keeps working underneath.
+export const overlayScreens: readonly Screen[] = [
+  'panel',
+  'quick',
+  'settings',
+  'sensitivity',
+  'trial',
+  'trialConfirm',
+  'calibration',
+]
+
+export function shownScreen({ screen, panelFrom }: Session): Screen {
+  return overlayScreens.includes(screen) ? panelFrom : screen
+}
+
+// What arrives on its own, so it must reach the covered screen and never close the panel.
+const arrivals: readonly Action['type'][] = [
+  'received',
+  'finished',
+  'broken',
+  'tidied',
+  'tidyFailed',
+  'videosFound',
+  'videosFailed',
+  'playerChanged',
+  'playerBlocked',
+  'playerFailed',
+  'pauseTimedOut',
+  'spoken',
+  'speechFailed',
+]
+
 export function reduce(session: Session, action: Action): Session {
+  if (overlayScreens.includes(session.screen) && arrivals.includes(action.type)) {
+    const behind = reduce({ ...session, screen: session.panelFrom }, action)
+    return { ...behind, screen: session.screen, panelFrom: behind.screen }
+  }
   switch (action.type) {
     case 'go':
-      return { ...session, screen: 'type' }
+      return enter(session, action.area)
+    case 'speak':
+      if (!draftText(session)) return session
+      return { ...session, screen: 'speaking', speech: session.speech + 1 }
+    case 'spoken':
+    case 'speechFailed':
+      if (session.screen !== 'speaking' || session.speech !== action.id) return session
+      return { ...session, screen: action.type }
+    case 'newSentence':
+      return replaceDraft(session, '')
+    case 'openPanel':
+      return { ...session, screen: 'panel', panelFrom: session.screen }
+    case 'closePanel':
+      return { ...session, screen: session.panelFrom }
+    case 'openQuick':
+      return session.screen === 'panel'
+        ? { ...session, screen: 'quick', isQuickFromPanel: true }
+        : { ...session, screen: 'quick', isQuickFromPanel: false, panelFrom: 'type' }
+    case 'resumeAnswer': {
+      const { lastAsked } = session
+      const next = talkAbout(session, lastAsked)
+      // The menu of a document answer works on the document that is open.
+      const shelf = showDocument(session.shelf, lastAsked)
+      return { ...next, area: 'vision', shelf, screen: answerScreen(next) }
+    }
+    case 'resumeVideo': {
+      const next = { ...talkAbout(session, null), area: 'vision' as const }
+      return { ...next, ...reduceVideos(next.videos, next.screen, action) }
+    }
+    case 'editVideoQuery':
+      return draftText(session)
+        ? { ...session, screen: 'type' }
+        : replaceDraft(session, session.videos.query)
+    case 'tryPreset':
+      return { ...session, screen: 'trial', trial: action.preset }
+    case 'endTrial':
+      return { ...session, screen: 'trialConfirm' }
     case 'show':
       return {
         // A draft under review has no unfinished word left.
         ...(action.screen === 'review' ? commitWord(session) : session),
         screen: action.screen,
         isCited: session.isCited && action.screen !== 'shelf',
-        path: action.screen === 'type' ? session.path : [],
+        // Overlays leave the typing place alone.
+        path: action.screen === 'type' || overlayScreens.includes(action.screen) ? session.path : [],
+        wordPage: 0,
+        digitSet: '',
       }
     case 'key':
       return typeKey(session, action.group)
     case 'back':
       return back(session)
-    case 'eraseWord': {
-      const next = { ...session, path: [], untidied: null }
-      if (session.open) next.open = ''
-      else next.words = session.words.slice(0, -1)
-      if (!draftText(next)) next.screen = 'type'
-      return next
+    case 'digit': {
+      const { choice } = action
+      if (choice.length > 1 || !choice) return { ...session, digitSet: choice }
+      return { ...session, digitSet: '', open: session.open + choice, untidied: null }
     }
-    case 'nextSuggestion':
-      return { ...session, screen: 'type', suggestion: session.suggestion + 1 }
+    case 'moreWords':
+      return { ...session, wordPage: session.wordPage + 1 }
     case 'pickWord':
       return {
         ...session,
@@ -223,7 +350,6 @@ export function reduce(session: Session, action: Action): Session {
         words: [...session.words, action.word],
         open: '',
         path: [],
-        suggestion: 0,
         untidied: null,
       }
     case 'tidy':
@@ -285,6 +411,11 @@ export function reduce(session: Session, action: Action): Session {
     case 'turnPart':
     case 'zoom':
       return { ...session, shelf: reduceShelf(session.shelf, action) }
+    case 'openDocument':
+    case 'resumeDocument': {
+      const shelf = reduceShelf(session.shelf, action)
+      return { ...talkAbout(session, null), area: 'vision', screen: 'document', shelf }
+    }
     case 'openPage':
     case 'returnToPlace':
       return { ...session, screen: 'document', shelf: reduceShelf(session.shelf, action) }
@@ -298,13 +429,9 @@ export function reduce(session: Session, action: Action): Session {
     case 'showDocumentAnswer':
       return showReply(talkAbout(session, currentDocument(session.shelf)?.id ?? null))
     case 'leaveDocument':
-      return { ...talkAbout(session, null), screen: 'shelf', isCited: false }
-    case 'startVideo': {
-      const hasResults = session.videos.results.length > 0
-      return { ...talkAbout(session, null, true), screen: hasResults ? 'videoResults' : 'type' }
-    }
+      return { ...talkAbout(session, null), area: 'vision', screen: 'shelf', isCited: false }
     case 'openChat':
-      return { ...talkAbout(session, null), screen: 'type' }
+      return { ...talkAbout(session, null), area: 'vision', screen: 'type' }
     case 'received':
     case 'finished':
     case 'broken':
@@ -341,7 +468,9 @@ function reduceTidy(
       return { ...session, screen: 'review', words: toWords(sentence), untidied: session.words }
     }
     case 'restoreDraft':
-      return session.untidied ? { ...session, words: session.untidied, untidied: null } : session
+      return session.untidied
+        ? { ...session, screen: 'review', words: session.untidied, untidied: null }
+        : session
     case 'tidied':
     case 'tidyFailed': {
       // Cancelled and replaced requests may still answer.
@@ -360,15 +489,25 @@ function replaceDraft(session: Session, text: string): Session {
   return { ...session, screen: 'type', words: toWords(text), open: '', path: [], untidied: null }
 }
 
-// Swaps the draft and answers on screen, so one purpose never overwrites another.
-function talkAbout(session: Session, documentId: string | null, isVideo = false): Session {
-  const isWanted = (one: Conversation) => one.documentId === documentId && one.isVideo === isVideo
-  if (isWanted(session)) return session
-  const { words, open, path, turns, reply, page, proposal } = session
-  const next = session.parked.find(isWanted) ?? { ...emptyConversation, documentId, isVideo }
+// Swaps the draft and answers on screen, so one purpose never overwrites another. An answer
+// that is still arriving is stopped first, or coming back would ask the same question again.
+function talkAbout(session: Session, documentId: string | null, isSpeech = false): Session {
+  const isWanted = (one: Conversation) =>
+    one.documentId === documentId && one.isSpeech === isSpeech
+  if (isWanted(session)) return session.isCited ? { ...session, isCited: false } : session
+  const { words, open, path, turns, page, proposal } = session
+  const reply =
+    session.reply?.status === 'streaming'
+      ? { ...session.reply, status: 'stopped' as const }
+      : session.reply
+  const next = session.parked.find(isWanted) ?? {
+    ...emptyConversation,
+    documentId,
+    isSpeech,
+  }
   const current = {
     documentId: session.documentId,
-    isVideo: session.isVideo,
+    isSpeech: session.isSpeech,
     words,
     open,
     path,
@@ -380,11 +519,18 @@ function talkAbout(session: Session, documentId: string | null, isVideo = false)
   return {
     ...session,
     ...next,
-    suggestion: 0,
     untidied: null,
     isCited: false,
     parked: [...session.parked.filter((one) => !isWanted(one)), current],
   }
+}
+
+// Percakapan has its own draft.
+function enter(session: Session, area: Area): Session {
+  let next = session
+  if (area === 'talk') next = talkAbout(session, null, true)
+  else if (area === 'vision' && session.isSpeech) next = talkAbout(session, null)
+  return { ...next, area, screen: 'type' }
 }
 
 function toWords(text: string) {
@@ -394,7 +540,7 @@ function toWords(text: string) {
 function typeKey(session: Session, key: Direction): Session {
   const path = [...session.path, key]
   if (path.length < 3) return { ...session, path }
-  const typed = { ...session, path: [], suggestion: 0, untidied: null }
+  const typed = { ...session, path: [], untidied: null }
   const character = letterAt(path[0], path[1], path[2])
   return character === ' ' ? commitWord(typed) : { ...typed, open: session.open + character }
 }
@@ -415,7 +561,7 @@ function commitWord(session: Session): Session {
 function back(session: Session): Session {
   const { path, open, words } = session
   if (path.length > 0) return { ...session, path: path.slice(0, -1) }
-  const next = { ...session, suggestion: 0, untidied: null }
+  const next = { ...session, untidied: null }
   if (open) return { ...next, open: open.slice(0, -1) }
   return { ...next, words: words.slice(0, -1), open: words.at(-1) ?? '' }
 }
@@ -424,7 +570,8 @@ function ask(session: Session, question: string, isWeb = false): Session {
   if (!question) return session
   const id = (session.reply?.id ?? session.turns.length) + 1
   const reply: Reply = { id, question, blocks: [], status: 'streaming', isWeb }
-  return { ...session, screen: 'waiting', reply, page: 0, proposal: '', search: null }
+  const lastAsked = session.documentId
+  return { ...session, screen: 'waiting', reply, lastAsked, page: 0, proposal: '', search: null }
 }
 
 function stop(session: Session): Session {

@@ -26,7 +26,7 @@ function loadApi() {
 export function Player({
   videoId,
   title,
-  videos: { command },
+  videos: { command, seconds, status },
   isPausing,
   className,
   dispatch,
@@ -40,10 +40,16 @@ export function Player({
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const player = useRef<YT.Player | null>(null)
+  // Read when the player is ready, which is later than this render.
+  const wanted = useRef({ seconds, status })
+  useEffect(() => {
+    wanted.current = { seconds, status }
+  })
 
   useEffect(() => {
     let isOpen = true
     let created: YT.Player | undefined
+    const start = Math.floor(wanted.current.seconds)
     // The API replaces this element with its iframe, so React must not own it.
     const place = document.createElement('div')
     frame.current?.append(place)
@@ -56,6 +62,7 @@ export function Player({
           height: '100%',
           videoId,
           playerVars: {
+            start,
             playsinline: 1,
             rel: 0,
             fs: 0,
@@ -71,7 +78,10 @@ export function Player({
               if (!isOpen) return
               player.current = target
               target.getIframe().title = `Video YouTube: ${title}`
-              target.playVideo()
+              const { seconds: startSeconds, status: wantedStatus } = wanted.current
+              if (Math.abs(startSeconds - start) > 1) target.cueVideoById({ videoId, startSeconds })
+              // A resumed video waits, paused, until it is asked to play.
+              if (wantedStatus === 'loading') target.playVideo()
             },
             onStateChange({ data, target }) {
               const status = statusOf(data)
@@ -116,12 +126,17 @@ export function Player({
         target.pauseVideo()
         break
       case 'seek':
+        // Seeking before the first play would start the video.
+        if ([-1, 5].includes(target.getPlayerState())) {
+          target.cueVideoById({ videoId, startSeconds: command.seconds })
+          break
+        }
         target.seekTo(command.seconds, true)
         // Seeking after the end would start the video again.
         target.pauseVideo()
         break
     }
-  }, [command])
+  }, [command, videoId])
 
   useEffect(() => {
     if (!isPausing) return

@@ -18,13 +18,20 @@ export function AnswerPage({ page: { block, start } }: { page: Page }) {
       return (
         <>
           <Title>{block.title}</Title>
-          <ol start={start + 1} className="grid gap-5">
+          {/* The line shows that the order matters, unlike the points. */}
+          <ol start={start + 1} className="grid">
             {block.steps.map((step, index) => (
-              <li key={index} className="flex items-baseline gap-5 text-2xl leading-snug">
-                <span className="w-8 shrink-0 text-right text-3xl font-bold text-action tabular-nums">
+              <li key={index} className="relative flex gap-5 pb-5 text-2xl leading-snug last:pb-0">
+                {index < block.steps.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-10 bottom-0 left-5 w-0.5 -translate-x-1/2 bg-line"
+                  />
+                )}
+                <b className="grid size-10 shrink-0 place-items-center rounded-full bg-line text-xl tabular-nums">
                   {start + index + 1}
-                </span>
-                {step}
+                </b>
+                <span className="pt-1">{step}</span>
               </li>
             ))}
           </ol>
@@ -61,7 +68,7 @@ export function AnswerPage({ page: { block, start } }: { page: Page }) {
       return (
         <div className="grid justify-items-center gap-4 text-center">
           <Title>{block.question}</Title>
-          <p className="text-xl text-muted">Lirik ke salah satu pilihan. Kamu masih bisa batal.</p>
+          <p className="text-xl text-muted">Pilihanmu ditinjau dulu sebelum dikirim.</p>
         </div>
       )
   }
@@ -71,9 +78,9 @@ function Comparison({ block }: { block: Extract<Block, { type: 'comparison' }> }
   return (
     <>
       <Title>{block.title}</Title>
-      <table className="w-full table-fixed border-collapse text-left text-xl leading-snug lg:text-2xl">
+      <table className="w-full table-fixed border-collapse text-start text-xl leading-snug lg:text-2xl">
         <thead>
-          <tr className="border-b-2 border-action">
+          <tr className="border-b border-frame">
             <td className="w-3/10 sm:w-1/4" />
             <th scope="col" className="px-3 py-3 font-bold">
               {block.first}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import type { Direction } from '../interaction/select-gesture.ts'
 import { locateQuote } from '../chat/quotes.ts'
-import { optionsFor } from '../session/options.ts'
+import { isSessionAction, optionsFor } from '../session/options.ts'
 import { draftText, initialSession, reduce, type Session } from '../session/session.ts'
 import { choosePages } from './evidence.ts'
 import { firstPosition, turnPart } from './reading.ts'
@@ -54,18 +54,18 @@ test('a long document sends the open page and the pages that match', () => {
 })
 
 test('asking about a PDF keeps the chat draft and returns to the same place', () => {
-  let session: Session = { ...initialSession, words: ['halo'] }
+  let session: Session = { ...initialSession, area: 'vision', words: ['halo'] }
   session = reduce(session, { type: 'loadLibrary', library })
   session = reduce(session, { type: 'measure', view })
   function glance(direction: Direction, length: 'short' | 'long' = 'short') {
     const option = optionsFor(session, [])[length][direction]
     assert.ok(option, `${session.screen} offers nothing for ${length} ${direction}`)
-    if (option.action.type !== 'recalibrate') session = reduce(session, option.action)
+    if (isSessionAction(option.action)) session = reduce(session, option.action)
     return option.label
   }
   glance('up', 'long')
-  assert.equal(glance('right', 'long'), 'Alat')
-  assert.equal(glance('right'), 'PDF')
+  assert.equal(glance('right', 'long'), 'Akses cepat')
+  assert.equal(glance('right'), 'Daftar PDF')
   assert.equal(glance('up'), 'Buka')
   assert.deepEqual(optionsFor(session, []).short, {})
   glance('right', 'long')
@@ -77,8 +77,8 @@ test('asking about a PDF keeps the chat draft and returns to the same place', ()
   assert.equal(draftText(session), '')
   session = reduce(session, { type: 'pickWord', word: 'berapa' })
   glance('up', 'long')
-  glance('left')
-  glance('left')
+  glance('up')
+  glance('right')
   const { id } = session.reply!
   const block = { type: 'text', title: '', body: 'Sekitar 29,5 hari.', source: 3 } as const
   session = reduce(session, { type: 'received', id, block })
@@ -90,10 +90,11 @@ test('asking about a PDF keeps the chat draft and returns to the same place', ()
   assert.equal(glance('right', 'long'), 'Posisi semula')
   assert.deepEqual(positionOf(session.shelf), place)
 
-  glance('up', 'long')
-  glance('right')
-  assert.equal(glance('right'), 'Ke daftar')
-  glance('up', 'long')
+  // Holding left steps back to the first part, then leaves for the list and quick access.
+  while (optionsFor(session, []).long.left?.label === 'Sebelumnya') glance('left', 'long')
+  assert.equal(glance('left', 'long'), 'Ke daftar')
+  assert.equal(glance('left', 'long'), 'Kembali')
+  assert.equal(session.screen, 'quick')
   assert.equal(draftText(session), 'halo')
   assert.equal(session.reply, null)
   assert.equal(session.turns.length, 0)

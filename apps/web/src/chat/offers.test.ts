@@ -3,7 +3,7 @@ import test from 'node:test'
 import { choosePassages } from '../documents/evidence.ts'
 import type { DocumentEntry } from '../documents/shelf.ts'
 import type { Direction } from '../interaction/select-gesture.ts'
-import { optionsFor } from '../session/options.ts'
+import { isSessionAction, optionsFor } from '../session/options.ts'
 import { draftText, initialSession, reduce, type Session } from '../session/session.ts'
 import type { Video } from '../videos/videos.ts'
 import { followUpChoices, type Block } from './blocks.ts'
@@ -39,6 +39,7 @@ function answered(blocks: Block[], changes: Partial<Session> = {}) {
   const reply = { id: 1, question: 'kenapa itu terjadi', blocks, status: 'done', isWeb: false }
   let session: Session = {
     ...initialSession,
+    area: 'vision',
     ...changes,
     shelf: { ...initialSession.shelf, library },
     screen: 'reading',
@@ -48,7 +49,7 @@ function answered(blocks: Block[], changes: Partial<Session> = {}) {
     glance(direction: Direction, length: 'short' | 'long' = 'short') {
       const option = optionsFor(session, [])[length][direction]
       assert.ok(option, `${session.screen} offers nothing for ${length} ${direction}`)
-      if (option.action.type !== 'recalibrate') session = reduce(session, option.action)
+      if (isSessionAction(option.action)) session = reduce(session, option.action)
       return option.label
     },
     receive(action: Parameters<typeof reduce>[1]) {
@@ -137,13 +138,13 @@ test('a video in an answer plays without replacing the search results, then retu
   assert.equal(app.session.screen, 'player')
   assert.equal(app.session.videos.suggested?.id, videos[1].id)
   app.receive({ type: 'playerChanged', status: 'paused', seconds: 5, duration: 100 })
-  assert.equal(app.glance('right'), 'Ke jawaban')
+  assert.equal(app.glance('left', 'long'), 'Ke jawaban')
   assert.equal(app.session.screen, 'reading')
   assert.deepEqual(app.session.videos.results, [videos[0]])
 
   app.glance('up')
   app.receive({ type: 'playerFailed', failure: 'other' })
-  app.glance('left')
+  app.glance('right')
   assert.equal(app.session.videos.suggested?.id, videos[1].id)
 })
 
@@ -165,14 +166,14 @@ test('a cited page opens the right document and leads back to the answer', () =>
   // This document was never opened before, so there is no earlier place to return to.
   assert.equal(app.session.shelf.returnTo, null)
   app.glance('up', 'long')
-  assert.equal(app.glance('left', 'long'), 'Ke jawaban')
+  assert.equal(app.glance('right'), 'Ke jawaban')
   assert.equal(app.session.screen, 'reading')
 
   const missing = answered([{ ...cited, id: 'dihapus' }])
   assert.equal(optionsFor(missing.session, []).short.up, undefined)
 })
 
-test('clarification shows two meanings at a time, asks before sending and can be edited', () => {
+test('clarification shows two meanings at a time and asks before sending', () => {
   const options = ['Fase', 'Gerhana', 'Purnama'].map((label) => ({
     label,
     ask: `Kenapa ${label}?`,
@@ -182,15 +183,12 @@ test('clarification shows two meanings at a time, asks before sending and can be
     const { short } = optionsFor(app.session, [])
     return [short.left?.label, short.up?.label, short.right?.label]
   }
-  assert.deepEqual(labels(), ['Fase', 'Kembali', 'Gerhana'])
-  assert.equal(app.glance('up', 'long'), 'Opsi lain')
-  assert.equal(app.glance('left'), 'Pilihan lain')
-  assert.deepEqual(labels(), ['Purnama', 'Kembali', undefined])
+  assert.deepEqual(labels(), ['Fase', 'Kandidat lain', 'Gerhana'])
+  assert.equal(app.glance('up'), 'Kandidat lain')
+  assert.deepEqual(labels(), ['Purnama', 'Kandidat lain', undefined])
   app.glance('left')
   assert.equal(app.session.screen, 'confirm')
   assert.equal(app.session.proposal, 'Kenapa Purnama?')
-  app.glance('up')
-  app.glance('up', 'long')
-  assert.equal(app.glance('right'), 'Sunting')
-  assert.equal(draftText(app.session), 'kenapa itu terjadi')
+  app.glance('left', 'long')
+  assert.equal(app.session.screen, 'reading')
 })

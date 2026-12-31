@@ -1,5 +1,7 @@
 # Tujuan dan batas produk
 
+**Nama (31 Desember 2026).** Produk bernama **Lumineye**. **Vision AI** adalah nama fitur chat AI di dalamnya. Dokumen lama yang menyebut seluruh situs "Vision AI" berarti Lumineye. Kode aplikasi belum diubah.
+
 ## B1 · Pengguna dan situasi yang disepakati
 
 Vision AI terbuka untuk siapa saja. Acuan desainnya adalah orang yang mengandalkan gerakan mata sebagai sarana interaksi utama atau satu-satunya, tanpa membatasi usia sasaran, diagnosis, pekerjaan atau tempat penggunaan tertentu.

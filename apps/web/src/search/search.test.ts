@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Direction } from '../interaction/select-gesture.ts'
-import { optionsFor } from '../session/options.ts'
+import { isSessionAction, optionsFor } from '../session/options.ts'
 import { draftText, initialSession, reduce, type Session } from '../session/session.ts'
 import { readResults, webSource } from './results.ts'
 
@@ -29,21 +29,25 @@ test('a website is named only when its text contains the quote', () => {
 })
 
 test('nothing is searched before Cari, and an answer keeps the unfinished draft', () => {
-  let session: Session = { ...initialSession, words: ['cuaca', 'besok'], screen: 'review' }
+  let session: Session = { ...initialSession, area: 'vision', words: ['cuaca', 'besok'], screen: 'review' }
   function glance(direction: Direction, length: 'short' | 'long' = 'short') {
     const option = optionsFor(session, [])[length][direction]
     assert.ok(option, `${session.screen} offers nothing for ${length} ${direction}`)
-    if (option.action.type !== 'recalibrate') session = reduce(session, option.action)
+    if (isSessionAction(option.action)) session = reduce(session, option.action)
     return option.label
   }
-  assert.equal(glance('right', 'long'), 'Cari di web')
+  const prepare = () => {
+    glance('up', 'long')
+    return glance('left')
+  }
+  assert.equal(prepare(), 'Cari di web')
   assert.equal(session.reply === null, true)
-  assert.equal(glance('up'), 'Batal')
+  assert.equal(glance('left', 'long'), 'Batal')
   assert.equal(draftText(session), 'cuaca besok')
   assert.equal(session.screen, 'review')
 
-  glance('right', 'long')
-  assert.equal(glance('left'), 'Cari')
+  prepare()
+  assert.equal(glance('right'), 'Cari')
   assert.equal(session.reply?.question, 'cuaca besok')
   assert.equal(session.reply?.isWeb, true)
   const { id } = session.reply!
@@ -56,18 +60,18 @@ test('nothing is searched before Cari, and an answer keeps the unfinished draft'
   session = reduce(session, { type: 'finished', id })
   glance('up', 'long')
   assert.equal(optionsFor(session, []).long.right, undefined)
-  assert.equal(glance('left', 'long'), 'Lihat sumber')
-  glance('up')
+  assert.equal(glance('up'), 'Lihat sumber')
+  glance('left', 'long')
 
   // An ordinary answer can be looked up on the web without touching a new draft.
   session = { ...session, words: ['draf'], reply: { ...session.reply!, isWeb: false } }
   glance('up', 'long')
-  assert.equal(glance('right', 'long'), 'Cari di web')
-  assert.equal(optionsFor(session, []).short.right, undefined)
-  glance('left')
+  assert.equal(glance('left'), 'Cari di web')
+  assert.equal(optionsFor(session, []).short.left, undefined)
+  glance('right')
   assert.equal(draftText(session), 'draf')
   assert.equal(session.reply?.isWeb, true)
   session = reduce(session, { type: 'broken', id: session.reply!.id })
-  assert.equal(glance('left'), 'Coba lagi')
+  assert.equal(glance('right'), 'Coba lagi')
   assert.equal(session.reply?.isWeb, true)
 })

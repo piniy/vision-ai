@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Direction } from '../interaction/select-gesture.ts'
-import { optionsFor } from '../session/options.ts'
+import { isSessionAction, optionsFor } from '../session/options.ts'
 import { draftText, initialSession, reduce, type Session } from '../session/session.ts'
 import { emptyVideos, playedShare, timeText } from './videos.ts'
 import { readVideoIds, readVideos } from './youtube.ts'
@@ -46,27 +46,24 @@ test('the timeline stays inside its track, also before the length is known', () 
 })
 
 test('a video is found, paused, moved and left without losing the card or the chat', () => {
-  let session: Session = { ...initialSession, words: ['halo'], screen: 'tools' }
+  let session: Session = { ...initialSession, area: 'vision', words: ['fase'] }
   function glance(direction: Direction, length: 'short' | 'long' = 'short') {
     const option = optionsFor(session, [])[length][direction]
     assert.ok(option, `${session.screen} offers nothing for ${length} ${direction}`)
-    if (option.action.type !== 'recalibrate') session = reduce(session, option.action)
+    if (isSessionAction(option.action)) session = reduce(session, option.action)
     return option.label
   }
   function report(status: 'playing' | 'paused' | 'ended', seconds: number) {
     session = reduce(session, { type: 'playerChanged', status, seconds, duration: 100 })
   }
-  glance('left')
-  assert.equal(draftText(session), '')
-  session = reduce(session, { type: 'pickWord', word: 'fase' })
   glance('up', 'long')
-  glance('left')
-  assert.equal(glance('left'), 'Cari')
+  glance('up')
+  assert.equal(glance('up'), 'Cari video')
   const late = { type: 'videosFound', id: session.videos.searchId, results } as const
-  assert.equal(glance('up'), 'Batal')
+  assert.equal(glance('left', 'long'), 'Batal')
   session = reduce(session, late)
   assert.equal(session.screen, 'review')
-  glance('left')
+  glance('up')
   session = reduce(session, { ...late, id: session.videos.searchId })
   assert.equal(optionsFor(session, []).short.left, undefined)
   glance('right')
@@ -89,18 +86,18 @@ test('a video is found, paused, moved and left without losing the card or the ch
   glance('left')
   assert.equal(session.videos.seconds, 0)
   assert.equal(optionsFor(session, []).short.left, undefined)
-  glance('right', 'long')
-  assert.equal(session.videos.seconds, 60)
-  glance('up')
+  glance('right')
+  assert.equal(session.videos.seconds, 10)
+  glance('left', 'long')
   assert.equal(glance('up'), 'Lanjutkan')
   assert.equal(session.videos.command?.type, 'play')
 
   glance('up', 'long')
   session = reduce(session, { type: 'pauseTimedOut' })
-  assert.equal(glance('left'), 'Coba jeda')
+  assert.equal(glance('right'), 'Coba jeda')
   report('ended', 100)
   assert.equal(optionsFor(session, []).short.up?.label, 'Putar ulang')
-  glance('right')
+  glance('left', 'long')
   assert.equal(session.screen, 'videoResults')
   assert.equal(session.videos.index, 1)
   // An event from the player that was just closed changes nothing.
@@ -108,20 +105,22 @@ test('a video is found, paused, moved and left without losing the card or the ch
   assert.equal(session.screen, 'videoResults')
 
   glance('up', 'long')
-  assert.equal(glance('right'), 'Ke chat')
-  assert.equal(draftText(session), 'halo')
+  assert.equal(glance('right'), 'Tanya AI')
+  assert.equal(session.screen, 'review')
+  assert.equal(draftText(session), 'fase')
 })
 
 test('jumping splits the timeline in three until the place is close enough', () => {
   let session: Session = {
     ...initialSession,
+    area: 'vision',
     screen: 'seek',
     videos: { ...initialSession.videos, status: 'paused', duration: 900 },
   }
   function glance(direction: Direction, length: 'short' | 'long' = 'short') {
     const option = optionsFor(session, [])[length][direction]
     assert.ok(option, `${session.screen} offers nothing for ${length} ${direction}`)
-    if (option.action.type !== 'recalibrate') session = reduce(session, option.action)
+    if (isSessionAction(option.action)) session = reduce(session, option.action)
     return option.label
   }
   assert.equal(glance('up', 'long'), 'Lompat')

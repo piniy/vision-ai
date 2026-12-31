@@ -174,7 +174,7 @@ Catatan untuk pengembangan, belum diuji.
 - Wajah yang berpaling atau tatapan yang gelisah tidak diterima sebagai pusat. Titik tetap tampil sampai tatapan stabil.
 - Mengubah ukuran jendela tidak mengulang penyiapan.
 - Bila tengah tidak terbaca selama 8 detik dengan mata terbuka, titik muncul lagi sendiri. Mata tertutup untuk beristirahat tidak dihitung.
-- Di Menu → Lainnya, **Pusatkan ulang** mengulang titik tengah. Tahan kanan untuk **Kalibrasi lengkap**, cadangan bila arah sulit terbaca.
+- **Pusatkan ulang** ada di panel kontrol (tahan kanan) dan di Setting → Kalibrasi. **Kalibrasi lengkap**, cadangan bila arah sulit terbaca, ada di Setting → Kalibrasi.
 
 Semua angka adalah titik awal dan belum diukur dengan webcam fisik.
 
@@ -200,6 +200,8 @@ Jika sinyal terputus, batalkan progres percobaan dan pertahankan tahap aktif. Be
 - Penyimpanan lokal bersifat opsional. Sediakan cara menghapus profil atau memilih kalibrasi penuh. Durasi dan kriteria validasi singkat belum ditetapkan.
 
 ## Menu global
+
+**Sejak 31 Desember 2026** aplikasi memakai [peta navigasi](superpowers/specs/2026-12-31-navigasi-design.md): tahan atas membuka menu layar atau panel kontrol. Pemetaan di bawah adalah rancangan lama.
 
 **Pemetaan MVP disepakati.** Dari chat utama, pilih Menu. Setelah menu terbuka, tunggu gestur baru.
 

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Direction, GestureProgress } from '../interaction/select-gesture'
+import { iconFor } from './option-icons'
 import type { Options } from './options'
 import type { Chosen } from './use-gestures'
 
@@ -9,25 +10,21 @@ const tones: Record<Direction, string> = {
   up: 'var(--color-up)',
   right: 'var(--color-right)',
 }
-// The screen edges are the keys.
-const edges: Record<Direction, string> = {
-  left: 'left-0 inset-y-0 w-[23%] rounded-r-[2.5rem]',
-  up: 'left-[26%] right-[26%] top-0 h-[28dvh] rounded-b-[2.5rem]',
-  right: 'right-0 inset-y-0 w-[23%] rounded-l-[2.5rem]',
+const places: Record<Direction, string> = {
+  left: 'left-2 top-1/2 -translate-y-1/2 items-center justify-items-start max-sm:top-[30%] sm:left-4',
+  up: 'top-3 left-1/2 -translate-x-1/2 items-start justify-items-center',
+  right:
+    'right-2 top-1/2 -translate-y-1/2 items-center justify-items-end max-sm:top-[30%] sm:right-4',
 }
-// Around PDFs and videos the keys narrow to rails, so nothing ever lies on the content.
-const rails: Record<Direction, string> = {
-  left: 'left-0 inset-y-0 w-[15%] rounded-r-3xl',
-  up: 'left-[17%] right-[17%] top-0 h-[16dvh] rounded-b-3xl',
-  right: 'right-0 inset-y-0 w-[15%] rounded-l-3xl',
+const origins: Record<Direction, string> = {
+  left: 'origin-left',
+  up: 'origin-top',
+  right: 'origin-right',
 }
-const notches: Record<Direction, string> = {
-  left: 'left-0 top-1/2 h-20 w-1.5 -translate-y-1/2 rounded-r-full',
-  up: 'left-1/2 top-0 h-1.5 w-20 -translate-x-1/2 rounded-b-full',
-  right: 'right-0 top-1/2 h-20 w-1.5 -translate-y-1/2 rounded-l-full',
-}
-const arrows: Record<Direction, string> = { left: '←', up: '↑', right: '→' }
+const lights: Record<Direction, string> = { left: '0% 50%', up: '50% 0%', right: '100% 50%' }
 
+// Small at rest and a capsule while looked at. The direction of a glance is what counts, not the
+// spot it lands on, so a key does not need to be large to be easy to choose.
 export function EdgeOption({
   direction,
   options,
@@ -41,8 +38,9 @@ export function EdgeOption({
   options: Options
   progress: GestureProgress | undefined
   chosen: Chosen
-  // While reading, only a notch stays until a gesture begins.
+  // While reading, only a dot stays until a gesture begins.
   isQuiet: boolean
+  // Beside a PDF or video there is less room, and a key may never lie on the content.
   isRail: boolean
   onChoose: (length: 'short' | 'long', direction: Direction) => void
 }) {
@@ -55,56 +53,75 @@ export function EdgeOption({
   const option = active?.armed === 'long' || !short ? long : short
   const label = option?.label ?? ''
   const isWord = label.length > 8
+  const Icon = iconFor(label)
+  const isDot = isQuiet || !short
   const pressed = chosen.count % 2 ? 'animate-press-odd' : 'animate-press-even'
+  const fraction = active?.fraction ?? 0
+  let shape = 'scale-75 border-transparent text-(--tone)'
+  if (active) shape = 'border-line bg-surface shadow-xl shadow-ink/10 text-(--tone)'
+  if (isReady) shape = 'border-transparent bg-(--tone) shadow-xl shadow-ink/10 text-surface'
+  let size = 'whitespace-nowrap text-3xl sm:text-5xl'
+  if (isWord) size = 'text-2xl sm:text-3xl'
+  if (isRail) size = 'text-lg sm:text-2xl'
 
   return (
-    <>
-      {isQuiet && (
-        <span
-          aria-hidden="true"
-          className={`absolute bg-(--tone) ${notches[direction]}`}
-          style={{ '--tone': tones[direction] } as CSSProperties}
-        />
-      )}
+    <div
+      className="contents"
+      style={{ '--tone': tones[direction], '--light': lights[direction] } as CSSProperties}
+    >
       <div
-        style={{ '--tone': tones[direction] } as CSSProperties}
-        className={`absolute z-10 isolate flex flex-col items-center justify-center overflow-hidden text-center transition-opacity duration-150 focus-within:opacity-100 hover:opacity-100 motion-reduce:animate-none ${isRail ? rails[direction] : edges[direction]} ${isReady ? 'bg-(--tone) text-surface' : 'bg-[color-mix(in_srgb,var(--tone)_12%,var(--color-surface))] text-(--tone)'} ${isQuiet && !progress ? 'opacity-0' : ''} ${chosen.direction === direction ? pressed : ''}`}
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(38%_62%_at_var(--light),var(--tone),transparent)] transition-opacity duration-200 ${isReady ? 'opacity-40' : active ? 'opacity-20' : 'opacity-0'}`}
+      />
+      <div
+        className={`group absolute z-10 grid min-h-11 min-w-11 transition-opacity duration-150 motion-reduce:animate-none ${places[direction]} ${progress && !active ? 'opacity-15' : ''} ${chosen.direction === direction ? pressed : ''}`}
       >
-        {/* Fills as the glance is held. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 origin-bottom bg-(--tone) opacity-30"
-          style={{ transform: `scaleY(${active?.fraction ?? 0})` }}
-        />
-        <button
-          type="button"
-          onClick={() => onChoose(short ? 'short' : 'long', direction)}
-          className="w-full px-2 py-2 wrap-break-word focus-visible:outline-4 focus-visible:-outline-offset-4"
-        >
-          <span aria-hidden="true" className="block text-xl leading-tight">
-            {arrows[direction]}
-          </span>
+        {isDot && !active && (
           <span
-            key={label}
-            className={`block animate-appear leading-tight font-bold motion-reduce:animate-none ${isRail ? 'text-base sm:text-xl' : isWord ? 'text-lg sm:text-3xl' : 'whitespace-nowrap text-[clamp(1.5rem,min(4.6vw,7dvh),3.75rem)]'}`}
-          >
-            {label}
-          </span>
-          {option?.detail && (
-            <span className="block pt-2 text-sm tracking-widest sm:text-xl">{option.detail}</span>
+            aria-hidden="true"
+            className="absolute size-3 rounded-full bg-(--tone) opacity-60 group-focus-within:opacity-0 group-hover:opacity-0"
+          />
+        )}
+        <div
+          className={`relative isolate overflow-hidden rounded-4xl border text-center transition-[scale,opacity,background-color] duration-200 ease-out focus-within:border-line focus-within:bg-surface motion-reduce:transition-none hover:border-line hover:bg-surface ${isRail ? 'max-w-[calc(15vw-0.5rem)]' : 'max-w-[42vw] sm:max-w-[22vw]'} ${direction === 'up' ? 'max-w-[60vw]! sm:max-w-[45vw]!' : ''} ${origins[direction]} ${shape} ${isDot && !active ? 'opacity-0 focus-within:opacity-100 hover:opacity-100' : ''}`}
+        >
+          {/* Pours in from the edge that is looked at, as the glance is held. */}
+          {active && !isReady && (
+            <span
+              aria-hidden="true"
+              className={`absolute inset-0 -z-10 bg-(--tone) opacity-30 ${origins[direction]}`}
+              style={{ transform: `${direction === 'up' ? 'scaleY' : 'scaleX'}(${fraction})` }}
+            />
           )}
-          {!short && <span className="block pt-1 text-base sm:text-lg">Tahan</span>}
-        </button>
-        {short && long && (
           <button
             type="button"
-            onClick={() => onChoose('long', direction)}
-            className={`w-full px-3 pb-3 text-sm leading-tight focus-visible:outline-4 focus-visible:-outline-offset-4 sm:text-lg ${active?.armed === 'long' ? 'invisible' : ''}`}
+            onClick={() => onChoose(short ? 'short' : 'long', direction)}
+            className={`w-full leading-tight font-bold focus-visible:outline-4 focus-visible:-outline-offset-4 ${isRail ? 'px-2 py-3' : 'px-4 py-4 sm:px-6'} ${size}`}
           >
-            Tahan: {long.label}
+            {Icon && (
+              <Icon
+                aria-hidden="true"
+                className={`size-[0.8em] ${direction === 'up' ? 'mr-[0.3em] inline align-[-0.08em]' : 'mx-auto mb-1 block'}`}
+              />
+            )}
+            {label}
+            {option?.detail && (
+              <span className="block pt-1 text-lg font-normal tracking-wider sm:text-2xl">
+                {option.detail}
+              </span>
+            )}
           </button>
-        )}
+          {short && long && (
+            <button
+              type="button"
+              onClick={() => onChoose('long', direction)}
+              className={`w-full px-4 pb-4 text-lg leading-tight focus-visible:outline-4 focus-visible:-outline-offset-4 ${active && active.armed !== 'long' ? 'block' : 'hidden'} ${active ? '' : 'group-focus-within:block group-hover:block'}`}
+            >
+              Tahan: {long.label}
+            </button>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   )
 }

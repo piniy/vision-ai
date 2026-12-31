@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useRef } from 'react'
 import type { Block } from '../chat/blocks'
 import { pageHeight, zoomLevels, type PageSize } from './reading'
-import { currentDocument, positionOf, type DocumentEntry, type Shelf } from './shelf'
+import { currentDocument, positionOf, stepped, type DocumentEntry, type Shelf } from './shelf'
 
 // pdf.js needs browser APIs as soon as it loads.
 const DocumentPage = dynamic(() => import('./document-page'), { ssr: false })
@@ -36,6 +36,9 @@ export function Reader({
   const height = pageHeight(entry.pages[page], shelf.view, zoom)
   // A page shorter than the area sits in the middle instead of at the top.
   const offset = height < shelf.view.height ? (shelf.view.height - height) / 2 : -top * height
+  const previous = stepped(shelf, 'turnPart', -1)
+  const seen = previous?.page === page ? previous.top * height + shelf.view.height : null
+  const shown = Math.min(1, shelf.view.height / height)
 
   return (
     <section
@@ -44,7 +47,7 @@ export function Reader({
     >
       <div ref={area} className="h-full overflow-hidden">
         <div
-          className="mx-auto w-fit border border-line bg-white"
+          className="paper relative mx-auto w-fit border border-line bg-white"
           style={{ transform: `translateY(${offset}px)` }}
         >
           <DocumentPage
@@ -53,9 +56,27 @@ export function Reader({
             width={Math.floor(shelf.view.width * zoomLevels[zoom]) - 2}
             onFail={onFail}
           />
+          {/* Where the last part ended, so the eyes find the next line. */}
+          {seen !== null && seen < height && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 h-1 w-[4%] rounded-r-full bg-(--color-right)"
+              style={{ top: seen }}
+            />
+          )}
         </div>
       </div>
-      <p aria-hidden="true" className="absolute bottom-0 left-0 rounded bg-surface px-2 text-lg">
+      <p
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 flex items-center gap-2 rounded bg-surface px-2 py-1 text-lg"
+      >
+        {/* A tiny page with a window over the part on screen. */}
+        <span className="relative h-7 w-5 overflow-hidden rounded-sm border-2 border-frame">
+          <span
+            className="absolute inset-x-0 bg-ink/60"
+            style={{ top: `${top * 100}%`, height: `${shown * 100}%` }}
+          />
+        </span>
         Hlm. {page + 1} dari {entry.pages.length}
       </p>
     </section>

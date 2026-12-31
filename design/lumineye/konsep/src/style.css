@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --color-page: #f6f7fb;
+  --color-ink: #14202e;
+  --color-muted: #4a5a6e;
+  --color-glass: rgb(255 255 255 / 0.5);
+  --color-rim: rgb(255 255 255 / 0.9);
+  --color-left: #0b6e8a;
+  --color-up: #8a5300;
+  --color-right: #7a2e7e;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #0c111b;
+  --color-ink: #eaf0fa;
+  --color-muted: #a9b6cb;
+  --color-glass: rgb(40 52 76 / 0.5);
+  --color-rim: rgb(255 255 255 / 0.18);
+  --color-left: #7fd3ee;
+  --color-up: #f0be6a;
+  --color-right: #dea3e3;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --color-glass: var(--color-page);
+    --color-rim: var(--color-muted);
+  }
+}
+
+@theme {
+  --color-paper: #ffffff;
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+/* A full white page is glaring in a dark room. */
+html[data-theme='dark'] {
+  --color-paper: #d9dee6;
+}
+
+.paper {
+  transition: transform 280ms var(--ease-in-out);
+}
+.iris-light {
+  transform-origin: center;
+  animation: orbit 2.4s linear infinite;
+}
+.breathe {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper {
+    transition: none;
+  }
+  .iris-light {
+    animation-name: breathe;
+  }
+}

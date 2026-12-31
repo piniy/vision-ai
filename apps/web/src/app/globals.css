@@ -22,7 +22,10 @@
   /* Two names for one motion, so choosing the same card twice plays it twice. */
   --animate-press-odd: press-odd 260ms ease-out;
   --animate-press-even: press-even 260ms ease-out;
-  --animate-look: look 4.8s ease-in-out infinite;
+  --animate-appear-late: appear 250ms ease-out 300ms backwards;
+  /* Slow, because it circles the point where the eyes rest. */
+  --animate-orbit: orbit 2.4s linear infinite;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
 
   @keyframes appear {
     from {
@@ -45,28 +48,14 @@
       scale: 1.03;
     }
   }
-  /* Center, left, center, up, center, right: the same three gestures the app listens for. */
-  @keyframes look {
-    0%,
-    12%,
-    34%,
-    46%,
-    66%,
-    78%,
-    100% {
-      translate: 0 0;
+  @keyframes orbit {
+    to {
+      rotate: 1turn;
     }
-    18%,
-    28% {
-      translate: -9px 0;
-    }
-    52%,
-    60% {
-      translate: 0 -6px;
-    }
-    84%,
-    94% {
-      translate: 9px 0;
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
     }
   }
 }
@@ -90,6 +79,9 @@
     --color-left: #7fd3ee;
     --color-up: #ffc26b;
     --color-right: #e6a8ea;
+  }
+  html[data-theme='dark'] .paper {
+    filter: brightness(0.85);
   }
   body {
     @apply bg-page font-sans text-ink;

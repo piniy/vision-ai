@@ -9,3 +9,4 @@ out/
 /apps/web/public/gaze-assets/
 /apps/web/public/lexicon/id_50k.txt
 .gstack/
+/apps/web/models/

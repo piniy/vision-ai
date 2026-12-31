@@ -1,10 +1,10 @@
 import { useEffect, type Dispatch } from 'react'
 import { tidy } from '../chat/tidy'
-import { draftText, type Action, type Session } from './session'
+import { draftText, shownScreen, type Action, type Session } from './session'
 
 // Leaving the waiting screen aborts the request, so a cancelled draft gets no suggestions.
 export function useTidy(session: Session, dispatch: Dispatch<Action>) {
-  const isTidying = session.screen === 'tidying'
+  const isTidying = shownScreen(session) === 'tidying'
   const id = session.tidy?.id
   const draft = draftText(session)
 

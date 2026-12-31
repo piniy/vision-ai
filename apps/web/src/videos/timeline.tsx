@@ -16,12 +16,16 @@ export function Timeline({ videos, range }: { videos: Videos; range?: Range }) {
           className="h-full w-(--played) rounded-full bg-right transition-[width] duration-150 motion-reduce:transition-none"
           style={{ '--played': `${playedShare(videos) * 100}%` } as React.CSSProperties}
         />
-        {/* The part being split, with the two cuts that make its thirds. */}
+        {/* The part being split, each third in the colour of the direction that picks it. */}
         {range && videos.duration > 0 && (
           <span
-            className="absolute inset-y-0 border-2 border-ink bg-[linear-gradient(90deg,transparent_calc(33.33%-1px),var(--color-ink)_33.33%,transparent_calc(33.33%+1px),transparent_calc(66.66%-1px),var(--color-ink)_66.66%,transparent_calc(66.66%+1px))]"
+            className="absolute inset-y-0 flex gap-0.5"
             style={{ left: share(range[0]), width: share(range[1] - range[0]) }}
-          />
+          >
+            <span className="flex-1 bg-(--color-left)" />
+            <span className="flex-1 bg-(--color-up)" />
+            <span className="flex-1 bg-(--color-right)" />
+          </span>
         )}
       </div>
     </div>

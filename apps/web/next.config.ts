@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   cacheComponents: true,
+  // A native addon, so it is loaded by Node instead of being bundled.
+  serverExternalPackages: ['sherpa-onnx-node'],
   partialPrefetching: true,
   turbopack: {
     // The standard build needs very recent browsers. Older ones lose the fonts inside a PDF.

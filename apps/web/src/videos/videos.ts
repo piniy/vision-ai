@@ -19,7 +19,9 @@ export type Videos = {
   query: string
   results: Video[]
   index: number
-  // A video opened from an answer. It plays without touching the search results.
+  // The last video that was played. A new search leaves it alone, so it can be resumed.
+  opened: Video | null
+  // The same video when it came from an answer, so the way back leads there.
   suggested: Video | null
   status: PlayerStatus
   seconds: number
@@ -51,6 +53,7 @@ export type VideoAction =
   | { type: 'videosFailed'; id: number }
   | { type: 'browseVideos'; by: 1 | -1 }
   | { type: 'openVideo'; suggested?: Video | null }
+  | { type: 'resumeVideo' }
   | { type: 'play' }
   | { type: 'playMuted' }
   | { type: 'pause' }
@@ -69,6 +72,7 @@ export const emptyVideos: Videos = {
   query: '',
   results: [],
   index: 0,
+  opened: null,
   suggested: null,
   status: 'loading',
   seconds: 0,
@@ -105,8 +109,9 @@ export function currentVideo({ results, index }: Videos): Video | undefined {
   return results[index]
 }
 
-export function openedVideo(videos: Videos): Video | undefined {
-  return videos.suggested ?? currentVideo(videos)
+// Where the last video goes on. A finished one starts over.
+export function resumeSeconds({ seconds, duration }: Videos) {
+  return seconds < duration - 1 ? seconds : 0
 }
 
 export function playedShare({ seconds, duration }: Videos) {
@@ -128,7 +133,10 @@ export function reduceVideos<Screen extends string>(
     case 'searchVideos': {
       const { query } = action
       const searchId = videos.searchId + 1
-      return { videos: { ...emptyVideos, searchId, query }, screen: 'videoSearching' }
+      return {
+        videos: { ...videos, searchId, query, results: [], index: 0, suggested: null },
+        screen: 'videoSearching',
+      }
     }
     case 'videosFound':
     case 'videosFailed': {
@@ -145,18 +153,29 @@ export function reduceVideos<Screen extends string>(
       const index = videos.index + action.by
       return { videos: videos.results[index] ? { ...videos, index } : videos, screen }
     }
-    case 'openVideo':
+    case 'openVideo': {
+      const suggested = action.suggested ?? null
+      const opened = suggested ?? currentVideo(videos)
+      if (!opened) return { videos, screen }
+      const isSame = opened.id === videos.opened?.id
       return {
         videos: {
           ...videos,
-          suggested: action.suggested ?? null,
+          opened,
+          suggested,
           status: 'loading',
-          seconds: 0,
-          duration: 0,
+          seconds: isSame ? resumeSeconds(videos) : 0,
+          duration: isSame ? videos.duration : (opened.seconds ?? 0),
           command: null,
         },
         screen: 'player',
       }
+    }
+    case 'resumeVideo': {
+      if (!videos.opened) return { videos, screen }
+      const seconds = resumeSeconds(videos)
+      return { videos: { ...videos, status: 'paused', seconds }, screen: 'controls' }
+    }
     case 'play':
     case 'playMuted':
       // Until the player reports back, a pause must wait for its confirmation again.
